@@ -1,5 +1,5 @@
 // Package settings holds a run's settings as one flat JSON object, on the standard library and
-// this module's audio package alone: the run bounds a host passes stages.Build in its Options,
+// this module's own packages alone: the run bounds a host passes stages.Build in its Options,
 // the dispatch.Limits and the release and puts bounds it passes dispatch.New in its Config, and
 // the PDF, video, ImageMagick, and audio bounds of the stages' requests. Each key is named for
 // the DOCPROC_ variable cmd/docproc reads it from, without the prefix and in snake case.
@@ -40,10 +40,18 @@
 // cutter takes. A refusal names its key and wraps [ErrRequest], as does input that isn't one JSON
 // object, an unknown key, and a value of the wrong JSON type.
 //
+// [Settings.Assemble] validates the settings and assembles them into a [Run], in the shapes the
+// library takes them: the stages.Options a host passes stages.Build, each field the table names
+// set and every other option the zero value, the host's own, such as Exclude and Env; and the
+// dispatch.Limits, Release, and Puts it passes dispatch.New in its Config. An optional key left
+// unset assembles to its default.
+//
 // Its exported identifiers:
 //
 //   - [Settings] holds a run's settings, one pointer field per key, nil when unset;
 //     [Settings.Validate] refuses settings a run can't take.
 //   - [Decode] reads settings from JSON and validates them.
+//   - [Run] is settings in the library's shapes; [Settings.Assemble] validates settings and
+//     returns their Run.
 //   - [ErrRequest] is refused settings' cause.
 package settings

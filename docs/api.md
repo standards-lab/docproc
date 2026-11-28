@@ -61,6 +61,9 @@ dispatch/dispatchtest      the Index and Content conformance suites and the fixt
 stages                     Build and its Options, Routes and ParseRoutes, the stage
                              adapters, unexported, the failure classification, the
                              identities
+settings                   a run's settings as one JSON object, validated and assembled
+                             into stages.Options, dispatch.Limits, and the release and
+                             puts bounds
 internal/tooltest,         test helpers: the unit tier's stand-in tool, golden sums, and
   goldentest, mediatest      media's stand-in ffmpeg run
 rundir, rundir/schema      cmd/docproc's run directory: its shapes, read and written
@@ -69,7 +72,7 @@ metadata                   the metadata records' shapes, one per format; imports
 ```
 
 No root package. Another module reaches `dispatch`, `dispatch/dispatchtest`, `route`, `inspect`,
-`stages.Build`, `rundir`, and the record types docinfer decodes (the plan records, `metadata`'s
+`stages.Build`, `settings`, `rundir`, and the record types docinfer decodes (the plan records, `metadata`'s
 records, the readers' line types, `email.Threader`); the module builds on every 64-bit platform, and
 only running a tool needs Linux.
 
@@ -1042,6 +1045,81 @@ How the stages are built, and why:
   error at its start (no disk space, no write access, a broken profile or installation), never
   because of a document, so it is the run's; 7zz's 8, out of memory, is the content's, as an
   allocation refused under the memory bound is.
+
+## Settings
+
+`settings` holds a run's settings as one flat JSON object, so a host that takes its bounds as
+JSON, rather than as `cmd/docproc`'s `DOCPROC_` variables, reads and validates them in one step
+and hands them to `stages.Build` and `dispatch.New` as they are. Each key is named for the
+variable `cmd/docproc` reads it from, without the prefix and in snake case. It imports the
+standard library and docproc's own packages alone.
+
+```go
+package settings
+type Settings struct { // one pointer field per key, nil when unset; the json tags are the keys
+    ToolMemory *int64; UnitTimeout, StreamIdle *time.Duration
+    MaxParts *int; MaxBytes *int64; MaxDepth *int
+    BombRatio *float64; BombSize *uint64; ArchiveEntries *int
+    ClaimRelease *time.Duration; Concurrency, PDFDPI *int; PDFText *bool; PDFMaxPixels *int64
+    FrameMaxSide *int; MagickArea, MagickMemory, MagickMap, MagickDisk *int64
+    AudioLimit *time.Duration; Puts *int
+}
+// Decode reads settings from one JSON object and validates them, as Validate does; input that
+// isn't one object, an unknown key, and a value of the wrong JSON type are refused too.
+func Decode(data []byte) (Settings, error)
+func (s Settings) Validate() error // each refusal names its key; every unset required key in one
+// Assemble validates s and returns its Run, each optional key left unset at its default.
+func (s Settings) Assemble() (Run, error)
+type Run struct {
+    Stages  stages.Options  // for stages.Build; every option no key covers is the zero value
+    Limits  dispatch.Limits // dispatch.Config.Limits
+    Release time.Duration   // dispatch.Config.Release
+    Puts    int             // dispatch.Config.Puts
+}
+var ErrRequest = errors.New("invalid request") // every refusal wraps it
+```
+
+The keys, their formats, where each lands, and whether it is required:
+
+```text
+key              JSON                   field                                required
+tool_memory      whole bytes            stages.Options.Memory                yes
+unit_timeout     duration               stages.Options.Timeout               yes
+stream_idle      duration               stages.Options.Idle                  yes
+max_parts        whole number           dispatch.Limits.Parts                yes
+max_bytes        whole bytes            dispatch.Limits.Bytes                yes
+max_depth        whole number           dispatch.Limits.Depth                yes
+bomb_ratio       number                 inspect.Options.BombRatio            yes
+bomb_size        whole bytes            inspect.Options.BombSize             yes
+archive_entries  whole number           inspect.Options.Entries              yes
+claim_release    duration               dispatch.Config.Release              yes
+concurrency      whole number, from 1   stages.Options.Concurrency           no, 1
+pdf_dpi          whole number, from 1   document.ImagesRequest.DPI           no, document.DefaultDPI
+pdf_text         boolean                document.ImagesRequest.Text          yes
+pdf_max_pixels   whole number           document.ImagesRequest.MaxPixels     yes
+frame_max_side   whole number           media.Request.MaxSide                yes
+magick_area      whole number           picture.Limits.Area                  yes
+magick_memory    whole bytes            picture.Limits.Memory                yes
+magick_map       whole bytes            picture.Limits.Map                   yes
+magick_disk      whole bytes            picture.Limits.Disk                  yes
+audio_limit      duration, over 4s      audio.Request.Limit                  no, audio.DefaultWindowLimit
+puts             whole number, from 1   dispatch.Config.Puts                 no, 1
+```
+
+The library ships no policy, so every key but four is required, and zero is no bound: a required
+key left unset is refused, never defaulted. The four optional keys are the ones whose library value
+already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
+`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `puts` to 1. Set,
+each is at least 1, or for `audio_limit` over 4s, twice `audio.DefaultOverlap`, the shortest window
+the audio cutter takes. A duration is a Go duration string, such as `"90s"` or `"10m"`, as
+`time.ParseDuration` reads it, and a number in its place is refused; every value is zero or more,
+and `bomb_ratio` and `bomb_size` are both zero, for no bomb rule, or both above it.
+
+`Run.Stages` sets only the fields the table names: `Exclude`, `Env`, `Inspect.Policy`, `Picture`,
+`Document.PagesPerProcess`, and every other field of the video, audio, and ImageMagick requests
+stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits`, `Release`,
+and `Puts` to `dispatch.New`'s `Config`, with the `stages.Set`'s `Inspect` as its `Inspect`, so one
+validated value of the inspection options exists.
 
 ## Content
 
