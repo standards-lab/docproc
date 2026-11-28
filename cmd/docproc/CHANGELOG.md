@@ -10,6 +10,30 @@ postgres modules, and each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+## [v0.2.9] - 2026-11-28
+
+This release reads its run bounds through the docproc base module's new package `settings`, at
+v0.11.0, and adds `DOCPROC_PUTS`. Its exit codes and run directory's schema are unchanged, and
+every existing variable keeps its meaning and its default.
+
+### Added
+
+- `DOCPROC_PUTS`, the most content puts in flight per dispatch (`dispatch.Config.Puts`), at
+  least 1, so zero is refused; unset or empty, it is 1, the bound `docproc run` held before.
+
+### Changed
+
+- The module requires the docproc base module at v0.11.0, whose
+  [CHANGELOG](../../CHANGELOG.md) states its changes in full. `docproc run` reads each
+  `DOCPROC_` variable into its key of a `settings.Settings` and assembles them into a
+  `settings.Run`, the bounds it passes `stages.Build` and `dispatch.New`. Each variable keeps its
+  meaning, its format, and its default, `DOCPROC_CONCURRENCY` and `DOCPROC_PDF_DPI` at zero
+  included. A refused value still fails `docproc run` before any tool is looked up, and its
+  message names the variable, such as `bounds: DOCPROC_PUTS: 0 is below 1`.
+- soffice runs in `gotenberg/gotenberg:9.10.3-libreoffice`, from 9.10.2-libreoffice, pinned by
+  its multi-arch index digest.
+- The module requires go-core v0.14.0, from v0.12.0; nothing `docproc run` does changes with it.
+
 ## [v0.2.8] - 2026-11-27
 
 This release requires the docproc base module at v0.10.0, whose changes reach `docproc run` as
@@ -319,7 +343,8 @@ and go-core v0.12.0, in place of the spike's port of go-cli-sdk v0.2.0's.
   writes, read back through `rundir`, and the report it renders of a fixture run and of a killed
   run.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.8...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.9...HEAD
+[v0.2.9]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.8...cmd/docproc/v0.2.9
 [v0.2.8]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.7...cmd/docproc/v0.2.8
 [v0.2.7]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.6...cmd/docproc/v0.2.7
 [v0.2.6]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.5...cmd/docproc/v0.2.6

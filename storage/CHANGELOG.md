@@ -10,6 +10,17 @@ each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+## [v0.1.9] - 2026-11-28
+
+This release requires the docproc base module at v0.11.0. Its exported API is unchanged.
+
+### Changed
+
+- The module requires the docproc base module at v0.11.0, from v0.10.0, and passes its
+  `dispatchtest.Content` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
+  The base module adds the package `settings`, a run's settings as one JSON object, and moves
+  soffice's image; neither changes what this module stores or how.
+
 ## [v0.1.8] - 2026-11-27
 
 This release requires the docproc base module at v0.10.0. Its exported API is unchanged.
@@ -128,7 +139,8 @@ The first release. It requires `github.com/standards-lab/docproc` v0.1.0, whose
   a missing container; the live tier, under `-tags integration`, runs it over go-storage's S3
   provider against the compose harness's SeaweedFS.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/storage/v0.1.8...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/storage/v0.1.9...HEAD
+[v0.1.9]: https://github.com/standards-lab/docproc/compare/storage/v0.1.8...storage/v0.1.9
 [v0.1.8]: https://github.com/standards-lab/docproc/compare/storage/v0.1.7...storage/v0.1.8
 [v0.1.7]: https://github.com/standards-lab/docproc/compare/storage/v0.1.6...storage/v0.1.7
 [v0.1.6]: https://github.com/standards-lab/docproc/compare/storage/v0.1.5...storage/v0.1.6
