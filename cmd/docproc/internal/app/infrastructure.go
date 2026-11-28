@@ -3,21 +3,15 @@ package app
 import (
 	"errors"
 	"fmt"
-	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/standards-lab/go-core/config"
 	"github.com/standards-lab/go-core/graph"
 	"github.com/standards-lab/go-core/lifecycle"
 
-	"github.com/standards-lab/docproc/audio"
-	"github.com/standards-lab/docproc/dispatch"
-	"github.com/standards-lab/docproc/document"
-	"github.com/standards-lab/docproc/inspect"
-	"github.com/standards-lab/docproc/media"
-	"github.com/standards-lab/docproc/picture"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/settings"
 )
 
 const envPrefix = "DOCPROC"
@@ -33,129 +27,126 @@ func newLifecycleConfig(*graph.Scope) (lifecycle.Config, error) {
 	return cfg, err
 }
 
-// Bounds are a run's bounds, in the shapes the library takes them, so a run hands them on as
-// they are: Stages to stages.Build, and Limits and Release to the dispatch.Config, with the
-// stages.Set's Inspect, these options validated, as its Inspect. The library sets no bound of
-// its own; each here starts at docproc's starting value, which its variable overrides.
-type Bounds struct {
-	// Stages carry the run bounds, the inspection options, and the PDF, audio, video, and
-	// ImageMagick bounds; every other option is the zero value, so every route is wired and every
-	// other request is at its own defaults.
-	Stages stages.Options
-	// Limits are each dispatch's caps.
-	Limits dispatch.Limits
-	// Release bounds a claim's release once a dispatch's context has ended:
-	// dispatch.Config.Release.
-	Release time.Duration
-}
-
 const gib = 1 << 30
 
-const (
-	bombRatioVar = "bomb ratio"
-	bombSizeVar  = "bomb size"
-)
-
 // See docs/command.md, "Configuration".
-func newBounds(*graph.Scope) (Bounds, error) {
-	b := Bounds{
-		Stages: stages.Options{
-			Memory:  2 * gib,
-			Timeout: 10 * time.Minute,
-			Idle:    2 * time.Minute,
-			Inspect: inspect.Options{BombRatio: 1000, BombSize: 1 * gib, Entries: 100_000},
-
-			Concurrency: 1,
-			Document:    document.ImagesRequest{DPI: 150, Text: true, MaxPixels: 64_000_000},
-			Video:       media.Request{MaxSide: 2048},
-			Magick:      picture.Limits{Area: 256_000_000, Memory: 1 * gib, Map: 2 * gib, Disk: 8 * gib},
-			Audio:       audio.Request{Limit: 30 * time.Second},
-		},
-		Limits:  dispatch.Limits{Parts: 100_000, Bytes: 32 * gib, Depth: 16},
-		Release: 10 * time.Second,
+func newBounds(*graph.Scope) (settings.Run, error) {
+	s := settings.Settings{
+		ToolMemory:     new(int64(2 * gib)),
+		UnitTimeout:    new(10 * time.Minute),
+		StreamIdle:     new(2 * time.Minute),
+		MaxParts:       new(100_000),
+		MaxBytes:       new(int64(32 * gib)),
+		MaxDepth:       new(16),
+		BombRatio:      new(float64(1000)),
+		BombSize:       new(uint64(1 * gib)),
+		ArchiveEntries: new(100_000),
+		ClaimRelease:   new(10 * time.Second),
+		Concurrency:    new(1),
+		PDFDPI:         new(150),
+		PDFText:        new(true),
+		PDFMaxPixels:   new(int64(64_000_000)),
+		FrameMaxSide:   new(2048),
+		MagickArea:     new(int64(256_000_000)),
+		MagickMemory:   new(int64(1 * gib)),
+		MagickMap:      new(int64(2 * gib)),
+		MagickDisk:     new(int64(8 * gib)),
+		AudioLimit:     new(30 * time.Second),
+		Puts:           new(1),
 	}
 
 	errs := []error{
-		readEnv(&b.Stages.Memory, "tool memory", parseCount[int64]),
-		readEnv(&b.Stages.Timeout, "unit timeout", parseDuration),
-		readEnv(&b.Stages.Idle, "stream idle", parseDuration),
-		readEnv(&b.Limits.Parts, "max parts", parseCount[int]),
-		readEnv(&b.Limits.Bytes, "max bytes", parseCount[int64]),
-		readEnv(&b.Limits.Depth, "max depth", parseCount[int]),
-		readEnv(&b.Stages.Inspect.BombRatio, bombRatioVar, parseRatio),
-		readEnv(&b.Stages.Inspect.BombSize, bombSizeVar, parseCount[uint64]),
-		readEnv(&b.Stages.Inspect.Entries, "archive entries", parseCount[int]),
-		readEnv(&b.Release, "claim release", parseDuration),
-		readEnv(&b.Stages.Concurrency, "concurrency", parseCount[int]),
-		readEnv(&b.Stages.Document.DPI, "pdf dpi", parseCount[int]),
-		readEnv(&b.Stages.Document.Text, "pdf text", strconv.ParseBool),
-		readEnv(&b.Stages.Document.MaxPixels, "pdf max pixels", parseCount[int64]),
-		readEnv(&b.Stages.Video.MaxSide, "frame max side", parseCount[int]),
-		readEnv(&b.Stages.Magick.Area, "magick area", parseCount[int64]),
-		readEnv(&b.Stages.Magick.Memory, "magick memory", parseCount[int64]),
-		readEnv(&b.Stages.Magick.Map, "magick map", parseCount[int64]),
-		readEnv(&b.Stages.Magick.Disk, "magick disk", parseCount[int64]),
-		readEnv(&b.Stages.Audio.Limit, "audio limit", parseAudioLimit),
+		readEnv(&s.ToolMemory, "tool_memory", parseCount[int64]),
+		readEnv(&s.UnitTimeout, "unit_timeout", parseDuration),
+		readEnv(&s.StreamIdle, "stream_idle", parseDuration),
+		readEnv(&s.MaxParts, "max_parts", parseCount[int]),
+		readEnv(&s.MaxBytes, "max_bytes", parseCount[int64]),
+		readEnv(&s.MaxDepth, "max_depth", parseCount[int]),
+		readEnv(&s.BombRatio, "bomb_ratio", parseRatio),
+		readEnv(&s.BombSize, "bomb_size", parseSize),
+		readEnv(&s.ArchiveEntries, "archive_entries", parseCount[int]),
+		readEnv(&s.ClaimRelease, "claim_release", parseDuration),
+		readZeroIsDefault(&s.Concurrency, "concurrency"),
+		readZeroIsDefault(&s.PDFDPI, "pdf_dpi"),
+		readEnv(&s.PDFText, "pdf_text", strconv.ParseBool),
+		readEnv(&s.PDFMaxPixels, "pdf_max_pixels", parseCount[int64]),
+		readEnv(&s.FrameMaxSide, "frame_max_side", parseCount[int]),
+		readEnv(&s.MagickArea, "magick_area", parseCount[int64]),
+		readEnv(&s.MagickMemory, "magick_memory", parseCount[int64]),
+		readEnv(&s.MagickMap, "magick_map", parseCount[int64]),
+		readEnv(&s.MagickDisk, "magick_disk", parseCount[int64]),
+		readEnv(&s.AudioLimit, "audio_limit", parseDuration),
+		readEnv(&s.Puts, "puts", parseCount[int]),
 	}
-	if (b.Stages.Inspect.BombRatio == 0) != (b.Stages.Inspect.BombSize == 0) {
-		errs = append(errs, fmt.Errorf("%s and %s: set both above zero, or both to zero for no bomb rule",
-			config.EnvName(envPrefix, bombRatioVar), config.EnvName(envPrefix, bombSizeVar)))
-	}
-	return b, errors.Join(errs...)
+	run, err := s.Assemble()
+	return run, errors.Join(append(errs, variables(err)...)...)
 }
 
-func readEnv[T any](dest *T, bound string, parse func(string) (T, error)) error {
-	var v *T
-	err := config.SetFromEnv(&v, config.EnvName(envPrefix, bound), parse)
-	if v != nil {
-		*dest = *v
+func readEnv[T any](dest **T, key string, parse func(string) (T, error)) error {
+	return config.SetFromEnv(dest, config.EnvName(envPrefix, key), parse)
+}
+
+func readZeroIsDefault(dest **int, key string) error {
+	err := readEnv(dest, key, parseCount[int])
+	if *dest != nil && **dest == 0 {
+		*dest = nil
 	}
 	return err
 }
 
-func parseCount[T int | int64 | uint64](s string) (T, error) {
+func variables(err error) []error {
+	if err == nil {
+		return nil
+	}
+	refusals := []error{err}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		refusals = joined.Unwrap()
+	}
+	var errs []error
+	for _, refusal := range refusals {
+		msg := strings.TrimPrefix(refusal.Error(), "settings: ")
+		msg = strings.TrimSuffix(msg, ": "+settings.ErrRequest.Error())
+		keys, reason, _ := strings.Cut(msg, ": ")
+		names := strings.Split(keys, " and ")
+		for i, key := range names {
+			names[i] = config.EnvName(envPrefix, key)
+		}
+		errs = append(errs, fmt.Errorf("%s: %s", strings.Join(names, " and "), reason))
+	}
+	return errs
+}
+
+func parseCount[T int | int64](s string) (T, error) {
 	n, err := strconv.ParseInt(s, 10, 64)
 	switch {
 	case errors.Is(err, strconv.ErrRange), err == nil && int64(T(n)) != n:
 		return 0, fmt.Errorf("%s is out of range", s)
 	case err != nil:
 		return 0, fmt.Errorf("%q is not a whole number", s)
-	case n < 0:
-		return 0, fmt.Errorf("%d is below zero", n)
 	}
 	return T(n), nil
 }
 
-func parseDuration(s string) (time.Duration, error) {
-	d, err := time.ParseDuration(s)
-	switch {
-	case err != nil:
-		return 0, fmt.Errorf("%q is not a duration, such as 90s or 10m", s)
-	case d < 0:
-		return 0, fmt.Errorf("%s is below zero", d)
+func parseSize(s string) (uint64, error) {
+	n, err := parseCount[int64](s)
+	if err == nil && n < 0 {
+		return 0, fmt.Errorf("%d is below zero", n)
 	}
-	return d, nil
+	return uint64(n), err
 }
 
-func parseAudioLimit(s string) (time.Duration, error) {
-	d, err := parseDuration(s)
+func parseDuration(s string) (time.Duration, error) {
+	d, err := time.ParseDuration(s)
 	if err != nil {
-		return 0, err
-	}
-	if _, err := audio.NewPlanner(audio.Request{Limit: d}); d == 0 || err != nil {
-		return 0, fmt.Errorf("%v isn't over %v, twice the %v overlap between windows",
-			d, 2*audio.DefaultOverlap, audio.DefaultOverlap)
+		return 0, fmt.Errorf("%q is not a duration, such as 90s or 10m", s)
 	}
 	return d, nil
 }
 
 func parseRatio(s string) (float64, error) {
 	r, err := strconv.ParseFloat(s, 64)
-	switch {
-	case err != nil, math.IsNaN(r), math.IsInf(r, 0):
-		return 0, fmt.Errorf("%q is not a finite number", s)
-	case r < 0:
-		return 0, fmt.Errorf("%g is below zero", r)
+	if err != nil {
+		return 0, fmt.Errorf("%q is not a number", s)
 	}
 	return r, nil
 }

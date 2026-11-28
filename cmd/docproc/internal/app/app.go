@@ -7,6 +7,8 @@ import (
 	"github.com/standards-lab/go-core/graph"
 	"github.com/standards-lab/go-core/lifecycle"
 
+	"github.com/standards-lab/docproc/settings"
+
 	"github.com/standards-lab/docproc/cmd/docproc/internal/run"
 )
 
@@ -60,7 +62,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 // comment repeats it.
 type Nodes struct {
 	LifecycleConfig *graph.Node[lifecycle.Config]
-	Bounds          *graph.Node[Bounds]
+	Bounds          *graph.Node[settings.Run]
 	StageBuilder    *graph.Node[run.StageBuilder]
 	RunConfig       *graph.Node[run.Config]
 }

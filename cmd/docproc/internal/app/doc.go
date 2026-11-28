@@ -7,9 +7,10 @@
 //   - app.go: [App], [New], and [Nodes], which call the layer files' define and mount functions
 //     in layer order, lowest first;
 //   - infrastructure.go: defineInfrastructure, the configuration, read from DOCPROC_ variables:
-//     the lifecycle configuration and [Bounds], a run's bounds at docproc's starting values;
+//     the lifecycle configuration and the bounds, a settings.Settings at docproc's starting
+//     values, each variable overriding its key, assembled into a settings.Run;
 //   - domain.go: defineDomain and mountDomain, the services over docproc's library, the stage
-//     builder, stages.Build over the host's tools, and the run config over it and [Bounds], and
+//     builder, stages.Build over the host's tools, and the run config over it and the bounds, and
 //     the commands, from the command packages under internal/, that run them: run, from
 //     internal/run;
 //   - version.go: the version command, which declares no nodes.

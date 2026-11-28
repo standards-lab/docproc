@@ -19,6 +19,7 @@ import (
 	"github.com/standards-lab/docproc/inspect"
 	"github.com/standards-lab/docproc/media"
 	"github.com/standards-lab/docproc/picture"
+	"github.com/standards-lab/docproc/settings"
 	"github.com/standards-lab/docproc/stages"
 
 	"github.com/standards-lab/docproc/cmd/docproc/internal/app"
@@ -48,10 +49,11 @@ var boundVars = []string{
 	"DOCPROC_MAGICK_MAP",
 	"DOCPROC_MAGICK_DISK",
 	"DOCPROC_AUDIO_LIMIT",
+	"DOCPROC_PUTS",
 }
 
-func startingBounds() app.Bounds {
-	return app.Bounds{
+func startingBounds() settings.Run {
+	return settings.Run{
 		Stages: stages.Options{
 			Memory:      2 * gib,
 			Timeout:     10 * time.Minute,
@@ -65,6 +67,7 @@ func startingBounds() app.Bounds {
 		},
 		Limits:  dispatch.Limits{Parts: 100_000, Bytes: 32 * gib, Depth: 16},
 		Release: 10 * time.Second,
+		Puts:    1,
 	}
 }
 
@@ -75,12 +78,12 @@ func clearBounds(t *testing.T) {
 	}
 }
 
-func buildBounds(t *testing.T) (app.Bounds, error) {
+func buildBounds(t *testing.T) (settings.Run, error) {
 	t.Helper()
 	a := app.New(cli.Streams{})
 	sys, err := a.Graph().Build(a.Nodes().Bounds)
 	if err != nil {
-		return app.Bounds{}, err
+		return settings.Run{}, err
 	}
 	return sys.Get(a.Nodes().Bounds), nil
 }
@@ -114,29 +117,29 @@ func TestBounds_StartingValuesTakenByStages(t *testing.T) {
 func TestBounds_EachVariableOverridesItsBound(t *testing.T) {
 	for _, tc := range []struct {
 		name, value string
-		set         func(*app.Bounds)
+		set         func(*settings.Run)
 	}{
-		{"DOCPROC_TOOL_MEMORY", "536870912", func(b *app.Bounds) { b.Stages.Memory = 512 << 20 }},
-		{"DOCPROC_UNIT_TIMEOUT", "90s", func(b *app.Bounds) { b.Stages.Timeout = 90 * time.Second }},
-		{"DOCPROC_STREAM_IDLE", "1m30s", func(b *app.Bounds) { b.Stages.Idle = 90 * time.Second }},
-		{"DOCPROC_MAX_PARTS", "50", func(b *app.Bounds) { b.Limits.Parts = 50 }},
-		{"DOCPROC_MAX_BYTES", "1048576", func(b *app.Bounds) { b.Limits.Bytes = 1 << 20 }},
-		{"DOCPROC_MAX_DEPTH", "4", func(b *app.Bounds) { b.Limits.Depth = 4 }},
-		{"DOCPROC_BOMB_RATIO", "250.5", func(b *app.Bounds) { b.Stages.Inspect.BombRatio = 250.5 }},
-		{"DOCPROC_BOMB_SIZE", "1024", func(b *app.Bounds) { b.Stages.Inspect.BombSize = 1024 }},
-		{"DOCPROC_ARCHIVE_ENTRIES", "10", func(b *app.Bounds) { b.Stages.Inspect.Entries = 10 }},
-		{"DOCPROC_CLAIM_RELEASE", "500ms", func(b *app.Bounds) { b.Release = 500 * time.Millisecond }},
-		{"DOCPROC_CONCURRENCY", "4", func(b *app.Bounds) { b.Stages.Concurrency = 4 }},
-		{"DOCPROC_PDF_DPI", "300", func(b *app.Bounds) { b.Stages.Document.DPI = 300 }},
-		{"DOCPROC_PDF_TEXT", "false", func(b *app.Bounds) { b.Stages.Document.Text = false }},
-		{"DOCPROC_PDF_MAX_PIXELS", "1000", func(b *app.Bounds) { b.Stages.Document.MaxPixels = 1000 }},
-		{"DOCPROC_FRAME_MAX_SIDE", "720", func(b *app.Bounds) { b.Stages.Video.MaxSide = 720 }},
-		{"DOCPROC_MAGICK_AREA", "1000000", func(b *app.Bounds) { b.Stages.Magick.Area = 1_000_000 }},
-		{"DOCPROC_MAGICK_MEMORY", "1024", func(b *app.Bounds) { b.Stages.Magick.Memory = 1024 }},
-		{"DOCPROC_MAGICK_MAP", "2048", func(b *app.Bounds) { b.Stages.Magick.Map = 2048 }},
-		{"DOCPROC_MAGICK_DISK", "0", func(b *app.Bounds) { b.Stages.Magick.Disk = 0 }},
-		{"DOCPROC_AUDIO_LIMIT", "45s", func(b *app.Bounds) { b.Stages.Audio.Limit = 45 * time.Second }},
-		{"DOCPROC_AUDIO_LIMIT", "4001ms", func(b *app.Bounds) { b.Stages.Audio.Limit = 4001 * time.Millisecond }},
+		{"DOCPROC_TOOL_MEMORY", "536870912", func(b *settings.Run) { b.Stages.Memory = 512 << 20 }},
+		{"DOCPROC_UNIT_TIMEOUT", "90s", func(b *settings.Run) { b.Stages.Timeout = 90 * time.Second }},
+		{"DOCPROC_STREAM_IDLE", "1m30s", func(b *settings.Run) { b.Stages.Idle = 90 * time.Second }},
+		{"DOCPROC_MAX_PARTS", "50", func(b *settings.Run) { b.Limits.Parts = 50 }},
+		{"DOCPROC_MAX_BYTES", "1048576", func(b *settings.Run) { b.Limits.Bytes = 1 << 20 }},
+		{"DOCPROC_MAX_DEPTH", "4", func(b *settings.Run) { b.Limits.Depth = 4 }},
+		{"DOCPROC_BOMB_RATIO", "250.5", func(b *settings.Run) { b.Stages.Inspect.BombRatio = 250.5 }},
+		{"DOCPROC_BOMB_SIZE", "1024", func(b *settings.Run) { b.Stages.Inspect.BombSize = 1024 }},
+		{"DOCPROC_ARCHIVE_ENTRIES", "10", func(b *settings.Run) { b.Stages.Inspect.Entries = 10 }},
+		{"DOCPROC_CLAIM_RELEASE", "500ms", func(b *settings.Run) { b.Release = 500 * time.Millisecond }},
+		{"DOCPROC_CONCURRENCY", "4", func(b *settings.Run) { b.Stages.Concurrency = 4 }},
+		{"DOCPROC_PDF_DPI", "300", func(b *settings.Run) { b.Stages.Document.DPI = 300 }},
+		{"DOCPROC_PDF_TEXT", "false", func(b *settings.Run) { b.Stages.Document.Text = false }},
+		{"DOCPROC_PDF_MAX_PIXELS", "1000", func(b *settings.Run) { b.Stages.Document.MaxPixels = 1000 }},
+		{"DOCPROC_FRAME_MAX_SIDE", "720", func(b *settings.Run) { b.Stages.Video.MaxSide = 720 }},
+		{"DOCPROC_MAGICK_AREA", "1000000", func(b *settings.Run) { b.Stages.Magick.Area = 1_000_000 }},
+		{"DOCPROC_MAGICK_MEMORY", "1024", func(b *settings.Run) { b.Stages.Magick.Memory = 1024 }},
+		{"DOCPROC_MAGICK_MAP", "2048", func(b *settings.Run) { b.Stages.Magick.Map = 2048 }},
+		{"DOCPROC_MAGICK_DISK", "0", func(b *settings.Run) { b.Stages.Magick.Disk = 0 }},
+		{"DOCPROC_AUDIO_LIMIT", "45s", func(b *settings.Run) { b.Stages.Audio.Limit = 45 * time.Second }},
+		{"DOCPROC_AUDIO_LIMIT", "4001ms", func(b *settings.Run) { b.Stages.Audio.Limit = 4001 * time.Millisecond }},
 	} {
 		t.Run(tc.name+"="+tc.value, func(t *testing.T) {
 			clearBounds(t)
@@ -153,6 +156,102 @@ func TestBounds_EachVariableOverridesItsBound(t *testing.T) {
 				t.Errorf("bounds = %+v\nwant %+v", got, want)
 			}
 		})
+	}
+}
+
+func TestBounds_PutsOverride(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		want  int
+	}{
+		{"", 1},
+		{"4", 4},
+	} {
+		t.Run("DOCPROC_PUTS="+tc.value, func(t *testing.T) {
+			clearBounds(t)
+			t.Setenv("DOCPROC_PUTS", tc.value)
+
+			got, err := buildBounds(t)
+
+			if err != nil {
+				t.Fatalf("Build: %v", err)
+			}
+			want := startingBounds()
+			want.Puts = tc.want
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("bounds = %+v\nwant %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestBounds_PutsRefused(t *testing.T) {
+	for _, tc := range []struct{ value, want string }{
+		{"0", "bounds: DOCPROC_PUTS: 0 is below 1"},
+		{"-2", "bounds: DOCPROC_PUTS: -2 is below 1"},
+		{"x", `bounds: DOCPROC_PUTS: "x" is not a whole number`},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			clearBounds(t)
+			t.Setenv("DOCPROC_PUTS", tc.value)
+
+			_, err := buildBounds(t)
+
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("Build: %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestBounds_ZeroIsTheDefault(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  func(*settings.Run)
+	}{
+		{"DOCPROC_CONCURRENCY", func(b *settings.Run) { b.Stages.Concurrency = 1 }},
+		{"DOCPROC_PDF_DPI", func(b *settings.Run) { b.Stages.Document.DPI = document.DefaultDPI }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clearBounds(t)
+			t.Setenv(tc.name, "0")
+
+			got, err := buildBounds(t)
+
+			if err != nil {
+				t.Fatalf("Build: %v", err)
+			}
+			want := startingBounds()
+			tc.set(&want)
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("bounds = %+v\nwant %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestBounds_BombRuleMessage(t *testing.T) {
+	clearBounds(t)
+	t.Setenv("DOCPROC_BOMB_SIZE", "0")
+
+	_, err := buildBounds(t)
+
+	want := "bounds: DOCPROC_BOMB_RATIO and DOCPROC_BOMB_SIZE: set both above zero, or both to zero for no bomb rule"
+	if err == nil || err.Error() != want {
+		t.Errorf("Build: %v, want %q", err, want)
+	}
+}
+
+func TestBounds_ParseAndRangeRefusalsJoined(t *testing.T) {
+	clearBounds(t)
+	t.Setenv("DOCPROC_PUTS", "many")
+	t.Setenv("DOCPROC_UNIT_TIMEOUT", "-1s")
+
+	_, err := buildBounds(t)
+
+	want := "bounds: DOCPROC_PUTS: \"many\" is not a whole number\nDOCPROC_UNIT_TIMEOUT: -1s is below zero"
+	if err == nil || err.Error() != want {
+		t.Errorf("Build: %v, want %q", err, want)
 	}
 }
 
@@ -375,5 +474,26 @@ func TestRun_VersionReadsNoBound(t *testing.T) {
 	}
 	if log := built.Log(); len(log) != 0 {
 		t.Errorf("nodes built = %q, want none", log)
+	}
+}
+
+func TestRun_PutsRefusedBeforeLookup(t *testing.T) {
+	in := write(t, t.TempDir(), "hello.txt", helloText)
+	out := filepath.Join(t.TempDir(), "out")
+	lookup, looked := probes(apptest.NoTools)
+
+	r := runCmd(t, context.Background(), func(a *app.App) {
+		t.Setenv("DOCPROC_PUTS", "0")
+		apptest.Tools(a, lookup)
+	}, in, "--out", out)
+
+	if r.code != process.ExitFailure {
+		t.Errorf("code = %d, want %d", r.code, process.ExitFailure)
+	}
+	if want := "docproc run: bounds: DOCPROC_PUTS: 0 is below 1"; !strings.HasPrefix(r.stderr, want) {
+		t.Errorf("stderr = %q, want it to start with %q", r.stderr, want)
+	}
+	if log := looked.Log(); len(log) != 0 {
+		t.Errorf("tools looked up = %q, want none", log)
 	}
 }

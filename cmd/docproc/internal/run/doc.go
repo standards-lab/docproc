@@ -14,16 +14,15 @@
 //
 // The run's manifest names its docproc build, its workers, its path arguments, how many inputs they
 // named, the tools the stage builder tried, and the stage table. Each output's content is in the
-// run directory's content store, put there by the dispatcher one at a time per dispatch, since a
-// put is a copy on the local disk the workers' dispatches already keep busy, and a part the index
-// has seen replays its log, its children's included, through the dispatcher, so every line is this
-// run's own. An input's own part line, its last, carries its file's metadata, through os.Stat and
-// statx's birth time where the kernel gives one, and its type as net/http.DetectContentType sniffs
-// it, and its time, from its first event to its last, both taken on the pool's loop. A quarantined
-// part's file is kept in the run directory, and its line names the kept file whenever it exists,
-// whether this run or an earlier one kept it; an unread child, as an archive's entry with an unsafe
-// name, has no file and no SHA-256, so nothing of it is kept. An input whose dispatch stopped
-// before its own event is an error line.
+// run directory's content store, put there by the dispatcher, its bounds' Puts at a time per
+// dispatch, and a part the index has seen replays its log, its children's included, through the
+// dispatcher, so every line is this run's own. An input's own part line, its last, carries its
+// file's metadata, through os.Stat and statx's birth time where the kernel gives one, and its type
+// as net/http.DetectContentType sniffs it, and its time, from its first event to its last, both
+// taken on the pool's loop. A quarantined part's file is kept in the run directory, and its line
+// names the kept file whenever it exists, whether this run or an earlier one kept it; an unread
+// child, as an archive's entry with an unsafe name, has no file and no SHA-256, so nothing of it is
+// kept. An input whose dispatch stopped before its own event is an error line.
 //
 // As each input's own event arrives, the terminal prints one line: its path, route, outcome,
 // outputs, children, and time, a failed part's error cut to its first line and at most 400 runes,

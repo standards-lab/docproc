@@ -16,11 +16,8 @@ import (
 func defineDomain(g *graph.Graph, n *Nodes) {
 	n.StageBuilder = g.Define("stage builder", newStageBuilder)
 	n.RunConfig = g.Define("run config", func(s *graph.Scope) (run.Config, error) {
-		b := s.Use(n.Bounds)
 		return run.Config{
-			Stages:  b.Stages,
-			Limits:  b.Limits,
-			Release: b.Release,
+			Bounds:  s.Use(n.Bounds),
 			Build:   s.Use(n.StageBuilder),
 			Docproc: docprocBuild(),
 		}, nil
