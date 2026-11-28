@@ -102,16 +102,18 @@ func variables(err error) []error {
 	if joined, ok := err.(interface{ Unwrap() []error }); ok {
 		refusals = joined.Unwrap()
 	}
-	var errs []error
-	for _, refusal := range refusals {
-		msg := strings.TrimPrefix(refusal.Error(), "settings: ")
-		msg = strings.TrimSuffix(msg, ": "+settings.ErrRequest.Error())
-		keys, reason, _ := strings.Cut(msg, ": ")
-		names := strings.Split(keys, " and ")
-		for i, key := range names {
-			names[i] = config.EnvName(envPrefix, key)
+	errs := make([]error, len(refusals))
+	for i, refusal := range refusals {
+		var ke *settings.KeyError
+		if !errors.As(refusal, &ke) {
+			errs[i] = refusal
+			continue
 		}
-		errs = append(errs, fmt.Errorf("%s: %s", strings.Join(names, " and "), reason))
+		names := make([]string, len(ke.Keys))
+		for j, key := range ke.Keys {
+			names[j] = config.EnvName(envPrefix, key)
+		}
+		errs[i] = fmt.Errorf("%s: %s", strings.Join(names, " and "), ke.Reason)
 	}
 	return errs
 }

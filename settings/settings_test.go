@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -234,6 +235,43 @@ func check(t *testing.T, name string, data []byte, want []string) {
 	for _, w := range want {
 		if !strings.Contains(err.Error(), w) {
 			t.Errorf("%s: %v, want it to name %q", name, err, w)
+		}
+	}
+}
+
+func TestKeyError(t *testing.T) {
+	for name, tc := range map[string]struct {
+		edits  map[string]any
+		keys   []string
+		reason string
+	}{
+		"a value below zero":     {map[string]any{"max_bytes": -1}, []string{"max_bytes"}, "-1 is below zero"},
+		"a value below 1":        {map[string]any{"puts": 0}, []string{"puts"}, "0 is below 1"},
+		"the bomb rule half off": {map[string]any{"bomb_size": 0}, []string{"bomb_ratio", "bomb_size"}, "set both above zero, or both to zero for no bomb rule"},
+		"a wrong JSON type":      {map[string]any{"pdf_text": "true"}, []string{"pdf_text"}, "a JSON string isn't a boolean"},
+		"an unparsable duration": {map[string]any{"unit_timeout": "soon"}, []string{"unit_timeout"}, `"soon" isn't a duration, such as "90s" or "10m"`},
+	} {
+		_, err := settings.Decode(encode(t, tc.edits))
+		var ke *settings.KeyError
+		if !errors.As(err, &ke) || !errors.Is(err, settings.ErrRequest) {
+			t.Errorf("%s: %v, want a KeyError wrapping ErrRequest", name, err)
+			continue
+		}
+		if !slices.Equal(ke.Keys, tc.keys) || ke.Reason != tc.reason {
+			t.Errorf("%s: KeyError %q, %q; want %q, %q", name, ke.Keys, ke.Reason, tc.keys, tc.reason)
+		}
+		if want := "settings: " + strings.Join(tc.keys, " and ") + ": " + tc.reason + ": invalid request"; err.Error() != want {
+			t.Errorf("%s: %q, want %q", name, err, want)
+		}
+	}
+	for name, data := range map[string][]byte{
+		"an unknown key":       encode(t, map[string]any{"max_part": 1}),
+		"a required key unset": encode(t, map[string]any{"max_depth": unset{}}),
+	} {
+		_, err := settings.Decode(data)
+		var ke *settings.KeyError
+		if !errors.Is(err, settings.ErrRequest) || errors.As(err, &ke) {
+			t.Errorf("%s: %v, want ErrRequest and no KeyError", name, err)
 		}
 	}
 }

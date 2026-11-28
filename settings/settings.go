@@ -18,6 +18,26 @@ import (
 // refuses.
 var ErrRequest = errors.New("invalid request")
 
+// A KeyError is a refusal of the values of the keys it names: one key, or both bomb_ratio and
+// bomb_size, and the reason, so a host names its own source for each key, as cmd/docproc names
+// its DOCPROC_ variable. It wraps ErrRequest. Every refusal of a key's value is a KeyError; the
+// refusals of input that isn't one JSON object, an unknown key, and unset required keys aren't.
+type KeyError struct {
+	// Keys are the refused keys, as the JSON names them.
+	Keys []string
+	// Reason is why the values are refused, such as "-1 is below zero".
+	Reason string
+}
+
+// Error is "settings: " and the keys, joined with " and ", the reason, and ErrRequest's text,
+// each separated by ": ".
+func (e *KeyError) Error() string {
+	return fmt.Sprintf("settings: %s: %s: %v", strings.Join(e.Keys, " and "), e.Reason, ErrRequest)
+}
+
+// Unwrap returns ErrRequest.
+func (e *KeyError) Unwrap() error { return ErrRequest }
+
 // Settings are a run's settings, one key for each, nil when unset. Every key but PDFDPI,
 // Concurrency, AudioLimit, and Puts is required, and zero is no bound.
 type Settings struct {
@@ -113,7 +133,7 @@ func decodeError(err error) error {
 	case errors.As(err, &typ) && typ.Field == "":
 		return refuse("the input is a JSON %s, not an object", typ.Value)
 	case errors.As(err, &typ):
-		return refuse("%s: a JSON %s isn't %s", typ.Field, typ.Value, describe(typ.Type))
+		return refuseKey(typ.Field, "a JSON %s isn't %s", typ.Value, describe(typ.Type))
 	}
 	if name, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
 		return refuse("unknown key %s", name)
@@ -141,11 +161,11 @@ func parseDuration(dest **time.Duration, key string, raw json.RawMessage) error 
 	}
 	var s string
 	if err := json.Unmarshal(raw, &s); err != nil {
-		return refuse("%s: %s isn't a duration string, such as \"90s\" or \"10m\"", key, raw)
+		return refuseKey(key, "%s isn't a duration string, such as \"90s\" or \"10m\"", raw)
 	}
 	d, err := time.ParseDuration(s)
 	if err != nil {
-		return refuse("%s: %q isn't a duration, such as \"90s\" or \"10m\"", key, s)
+		return refuseKey(key, "%q isn't a duration, such as \"90s\" or \"10m\"", s)
 	}
 	*dest = &d
 	return nil
@@ -220,9 +240,9 @@ func atLeast[T ~int | ~int64](key string, v *T, floor T) error {
 	case v == nil || *v >= floor:
 		return nil
 	case floor == 0:
-		return refuse("%s: %v is below zero", key, *v)
+		return refuseKey(key, "%v is below zero", *v)
 	}
-	return refuse("%s: %v is below %v", key, *v, floor)
+	return refuseKey(key, "%v is below %v", *v, floor)
 }
 
 func (s Settings) bomb() error {
@@ -230,9 +250,12 @@ func (s Settings) bomb() error {
 	case s.BombRatio == nil:
 		return nil
 	case !(*s.BombRatio >= 0) || math.IsInf(*s.BombRatio, 1):
-		return refuse("bomb_ratio: %g isn't a finite number of zero or more", *s.BombRatio)
+		return refuseKey("bomb_ratio", "%g isn't a finite number of zero or more", *s.BombRatio)
 	case s.BombSize != nil && (*s.BombRatio == 0) != (*s.BombSize == 0):
-		return refuse("bomb_ratio and bomb_size: set both above zero, or both to zero for no bomb rule")
+		return &KeyError{
+			Keys:   []string{"bomb_ratio", "bomb_size"},
+			Reason: "set both above zero, or both to zero for no bomb rule",
+		}
 	}
 	return nil
 }
@@ -242,7 +265,7 @@ func (s Settings) audioLimit() error {
 		return nil
 	}
 	if _, err := audio.NewCutter(audio.Request{Limit: *s.AudioLimit}); *s.AudioLimit == 0 || err != nil {
-		return refuse("audio_limit: %v isn't over %v, twice the %v overlap between windows",
+		return refuseKey("audio_limit", "%v isn't over %v, twice the %v overlap between windows",
 			*s.AudioLimit, 2*audio.DefaultOverlap, audio.DefaultOverlap)
 	}
 	return nil
@@ -250,4 +273,8 @@ func (s Settings) audioLimit() error {
 
 func refuse(format string, args ...any) error {
 	return fmt.Errorf("settings: "+format+": %w", append(args, ErrRequest)...)
+}
+
+func refuseKey(key, format string, args ...any) error {
+	return &KeyError{Keys: []string{key}, Reason: fmt.Sprintf(format, args...)}
 }

@@ -1077,6 +1077,9 @@ type Run struct {
     Puts    int             // dispatch.Config.Puts
 }
 var ErrRequest = errors.New("invalid request") // every refusal wraps it
+// KeyError is the refusal of the values of the keys it names, one key or both bomb_ratio and
+// bomb_size; it wraps ErrRequest. Unknown keys and unset required keys aren't KeyErrors.
+type KeyError struct { Keys []string; Reason string }
 ```
 
 The keys, their formats, where each lands, and whether it is required:

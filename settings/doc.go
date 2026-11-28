@@ -38,7 +38,7 @@
 // table names: document.DefaultDPI, 150 DPI, and audio.DefaultWindowLimit, 30s; set, it is at
 // least 1, or for audio_limit over twice audio.DefaultOverlap, 4s, the shortest window the audio
 // cutter takes. A refusal names its key and wraps [ErrRequest], as does input that isn't one JSON
-// object, an unknown key, and a value of the wrong JSON type.
+// object, an unknown key, and a value of the wrong JSON type; a refused value is a [KeyError].
 //
 // [Settings.Assemble] validates the settings and assembles them into a [Run], in the shapes the
 // library takes them: the stages.Options a host passes stages.Build, each field the table names
@@ -53,5 +53,6 @@
 //   - [Decode] reads settings from JSON and validates them.
 //   - [Run] is settings in the library's shapes; [Settings.Assemble] validates settings and
 //     returns their Run.
-//   - [ErrRequest] is refused settings' cause.
+//   - [ErrRequest] is refused settings' cause; [KeyError] is the refusal of the values of the
+//     keys it names, so a host names its own source for each key.
 package settings

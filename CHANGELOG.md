@@ -37,6 +37,8 @@ API changes, `dispatch.Version` stays "1", and the run directory's schema stays 
 - `Settings.Validate`, which refuses settings a run can't take, each refusal naming its key, and
   every unset required key in one error.
 - `settings.ErrRequest`, which every refusal wraps.
+- `settings.KeyError`, the refusal of the values of the keys it names, its `Keys` and its
+  `Reason`, so a host names its own source for each key; it wraps `ErrRequest`.
 - `settings.Run`, settings in the library's shapes: the `stages.Options` a host passes
   `stages.Build`, each option no key covers the zero value, the host's own; and the
   `dispatch.Limits`, `Release`, and `Puts` it passes `dispatch.New` in its `Config`.
