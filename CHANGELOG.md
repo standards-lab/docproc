@@ -26,8 +26,8 @@ API changes, `dispatch.Version` stays "1", and the run directory's schema stays 
   `magick_map`, `magick_disk`, `audio_limit`, and `puts`. The library sets no bound of its own,
   so every key but four is required, and zero is no bound. The four optional keys, unset, take a
   default: `concurrency` 1, `pdf_dpi` `document.DefaultDPI`, `audio_limit`
-  `audio.DefaultWindowLimit`, and `puts` 1; set, each is at least 1, or for `audio_limit` over
-  4s. A duration is a Go duration string, such as `"90s"`, and `bomb_ratio` and `bomb_size` are
+  `audio.DefaultWindowLimit`, and `puts` 1. Set, `audio_limit` is over 4s and each other is at
+  least 1. A duration is a Go duration string, such as `"90s"`, and `bomb_ratio` and `bomb_size` are
   both zero, for no bomb rule, or both above it. The [API page](docs/api.md#settings) states each
   key's format and the field it lands in.
 - `settings.Settings`, one pointer field per key, nil when unset, so an unset key is told from an
@@ -37,11 +37,11 @@ API changes, `dispatch.Version` stays "1", and the run directory's schema stays 
 - `Settings.Validate`, which refuses settings a run can't take, each refusal naming its key, and
   every unset required key in one error.
 - `settings.ErrRequest`, which every refusal wraps.
-- `settings.KeyError`, the refusal of the values of the keys it names, its `Keys` and its
-  `Reason`, so a host names its own source for each key; it wraps `ErrRequest`.
-- `settings.Run`, settings in the library's shapes: the `stages.Options` a host passes
-  `stages.Build`, each option no key covers the zero value, the host's own; and the
-  `dispatch.Limits`, `Release`, and `Puts` it passes `dispatch.New` in its `Config`.
+- `settings.KeyError`, which refuses the values of the keys in its `Keys` for its `Reason`, so a
+  host names its own source for each key; it wraps `ErrRequest`.
+- `settings.Run`, the settings in the library's shapes: the `stages.Options` a host passes
+  `stages.Build`, every option no key covers left at its zero value for the host to set; and the
+  `dispatch.Limits`, `Release`, and `Puts` the host passes `dispatch.New` in its `Config`.
 - `Settings.Assemble`, which validates settings and returns their `Run`, each optional key left
   unset at its default.
 

@@ -72,9 +72,9 @@ metadata                   the metadata records' shapes, one per format; imports
 ```
 
 No root package. Another module reaches `dispatch`, `dispatch/dispatchtest`, `route`, `inspect`,
-`stages.Build`, `settings`, `rundir`, and the record types docinfer decodes (the plan records, `metadata`'s
-records, the readers' line types, `email.Threader`); the module builds on every 64-bit platform, and
-only running a tool needs Linux.
+`stages.Build`, `settings`, `rundir`, and the record types docinfer decodes (the plan records,
+`metadata`'s records, the readers' line types, `email.Threader`); the module builds on every 64-bit
+platform, and only running a tool needs Linux.
 
 ## Inspection and routing
 
@@ -1067,7 +1067,7 @@ type Settings struct { // one pointer field per key, nil when unset; the json ta
 // Decode reads settings from one JSON object and validates them, as Validate does; input that
 // isn't one object, an unknown key, and a value of the wrong JSON type are refused too.
 func Decode(data []byte) (Settings, error)
-func (s Settings) Validate() error // each refusal names its key; every unset required key in one
+func (s Settings) Validate() error // each refusal names its key; one names every unset required key
 // Assemble validates s and returns its Run, each optional key left unset at its default.
 func (s Settings) Assemble() (Run, error)
 type Run struct {
@@ -1112,17 +1112,18 @@ puts             whole number, from 1   dispatch.Config.Puts                 no,
 The library ships no policy, so every key but four is required, and zero is no bound: a required
 key left unset is refused, never defaulted. The four optional keys are the ones whose library value
 already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
-`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `puts` to 1. Set,
-each is at least 1, or for `audio_limit` over 4s, twice `audio.DefaultOverlap`, the shortest window
-the audio cutter takes. A duration is a Go duration string, such as `"90s"` or `"10m"`, as
-`time.ParseDuration` reads it, and a number in its place is refused; every value is zero or more,
-and `bomb_ratio` and `bomb_size` are both zero, for no bomb rule, or both above it.
+`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `puts` to 1. A set
+`pdf_dpi`, `concurrency`, or `puts` is at least 1, and a set `audio_limit` is over 4s, twice
+`audio.DefaultOverlap`, the shortest window the audio cutter takes. A duration is a Go duration
+string, such as `"90s"` or `"10m"`, as `time.ParseDuration` reads it, and a number in its place is
+refused; every value is zero or more, and `bomb_ratio` and `bomb_size` are both zero, for no bomb
+rule, or both above it.
 
-`Run.Stages` sets only the fields the table names: `Exclude`, `Env`, `Inspect.Policy`, `Picture`,
+`Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `Inspect.Policy`, `Picture`,
 `Document.PagesPerProcess`, and every other field of the video, audio, and ImageMagick requests
 stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits`, `Release`,
-and `Puts` to `dispatch.New`'s `Config`, with the `stages.Set`'s `Inspect` as its `Inspect`, so one
-validated value of the inspection options exists.
+and `Puts` to `dispatch.New` in its `Config`, with the `stages.Set`'s `Inspect` as its `Inspect`, so
+the dispatcher and the stages share one validated value of the inspection options.
 
 ## Content
 

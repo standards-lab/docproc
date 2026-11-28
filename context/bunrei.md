@@ -76,7 +76,8 @@ data-intelligence.md queues these asks of go-messaging's NATS provider, sized by
 
 ## Assumptions
 
-- Assumes Bunrei wires docproc's `stages` as `cmd/docproc` does.
+- Assumes Bunrei wires docproc's `stages` and `dispatch` from a `settings.Run`, as `cmd/docproc`
+  does.
 - Assumes one `docinfer.Bounds` per replica, shared by its pipelines, one per profile.
 - Assumes Bunrei speaks Chat Completions to the gateway, its consumer key the bearer token.
 - Assumes the consumer stores chunks by their identity, so a batch a redelivered job repeats changes

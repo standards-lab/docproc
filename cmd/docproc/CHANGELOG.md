@@ -27,9 +27,9 @@ every existing variable keeps its meaning and its default.
   [CHANGELOG](../../CHANGELOG.md) states its changes in full. `docproc run` reads each
   `DOCPROC_` variable into its key of a `settings.Settings` and assembles them into a
   `settings.Run`, the bounds it passes `stages.Build` and `dispatch.New`. Each variable keeps its
-  meaning, its format, and its default, `DOCPROC_CONCURRENCY` and `DOCPROC_PDF_DPI` at zero
-  included. A refused value still fails `docproc run` before any tool is looked up, and its
-  message names the variable, such as `bounds: DOCPROC_PUTS: 0 is below 1`.
+  meaning, its format, and its default, and `DOCPROC_CONCURRENCY` and `DOCPROC_PDF_DPI` still read
+  zero as their default. A refused value still fails `docproc run` before any tool is looked up,
+  and its message names the variable, such as `bounds: DOCPROC_PUTS: 0 is below 1`.
 - soffice runs in `gotenberg/gotenberg:9.10.3-libreoffice`, from 9.10.2-libreoffice, pinned by
   its multi-arch index digest.
 - The module requires go-core v0.14.0, from v0.12.0; nothing `docproc run` does changes with it.
