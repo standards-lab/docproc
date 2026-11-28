@@ -9,6 +9,11 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- `picture.LibreOfficeImage` is `gotenberg/gotenberg:9.10.3-libreoffice`, from 9.10.2-libreoffice,
+  pinned by its multi-arch index digest.
+
 ## [v0.10.0] - 2026-11-27
 
 This release captures each format's own metadata as a record output named `metadata`: an office

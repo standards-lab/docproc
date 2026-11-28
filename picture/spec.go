@@ -34,8 +34,8 @@ const LibreOfficeMinimum = "24.2"
 // runs in it under the runner's full lockdown, with no relaxation, so
 // tool.Image{Ref: LibreOfficeImage} is the whole of it. A caller may run another image, or soffice
 // on the host through the exec runner.
-const LibreOfficeImage = "gotenberg/gotenberg:9.10.2-libreoffice@sha256:" +
-	"4e262b3ba32cc99dd95455a2ee7e11d2a9b5f8e562e3f9cf8550a16c814e5421"
+const LibreOfficeImage = "gotenberg/gotenberg:9.10.3-libreoffice@sha256:" +
+	"bf3efd63f83fa2ae3f9a8b422aca28984f696a31df94d3159059a1d2c296cc99"
 
 // LibreOfficeSpec declares LibreOffice's soffice, minimum 24.2, for either runner's constructor;
 // the container runner makes it the entrypoint in place of the image's own. soffice --version
