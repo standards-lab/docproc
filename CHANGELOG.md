@@ -12,11 +12,12 @@ tool under `tools/` keeps its own.
 ## [v0.12.0] - 2026-11-29
 
 This release lets `stages.Build` run soffice on the host, so a host without a docker socket has the
-office and picture routes, and renders SVG through librsvg's rsvg-convert in place of magick, so
-an SVG's references to files and URLs are never followed whatever magick was built with. The
-option's zero value keeps soffice in `picture.LibreOfficeImage`. The office and picture stages
-require rsvg-convert, and their identities change, each `Version` carrying rsvg-convert's version
-line; `dispatch.Version` stays "1", and the run directory's schema stays "2".
+office and picture routes; `stages.Options.LibreOfficeExec`'s zero value keeps soffice in
+`picture.LibreOfficeImage`. It also renders SVG through librsvg's rsvg-convert in place of magick,
+so docproc never follows an SVG's references to files and URLs, whatever magick was built with.
+The office and picture stages require rsvg-convert, and their identities change: each `Version`
+carries rsvg-convert's version line. `dispatch.Version` stays "1", and the run directory's schema
+stays "2".
 
 ### Added
 

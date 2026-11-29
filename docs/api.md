@@ -380,9 +380,9 @@ How `picture` runs magick, soffice, and rsvg-convert, and why:
   leaves its physical units true, a fractional size rounded up where magick rounded down; the
   white background leaves no transparent pixel, and librsvg writes no time chunk, so the PNG is
   the same bytes each time. It works in the batch's `picture-*` directory, its HOME under the exec
-  runner, so fontconfig's cache is removed with it and never lands in the caller's directory. `--unlimited` is never passed, so
-  librsvg's own bounds on the XML it parses hold; magick's limits don't apply, and the tool's memory
-  bound and timeout do.
+  runner, so fontconfig's cache is removed with it and never lands in the caller's directory.
+  `--unlimited` is never passed, so librsvg's own bounds on the XML it parses hold; magick's limits
+  don't apply, and the tool's memory bound and timeout do.
 
 How `audio` and `media` run ffmpeg, and why:
 
@@ -1071,9 +1071,9 @@ How the stages are built, and why:
 `settings` holds a run's settings as one flat JSON object, so a host that takes its bounds as
 JSON, rather than as `cmd/docproc`'s `DOCPROC_` variables, reads and validates them in one step
 and hands them to `stages.Build` and `dispatch.New` as they are. Each key is named for the
-variable `cmd/docproc` reads it from, without the prefix and in snake case, but `soffice_memory`,
-which `cmd/docproc`, running soffice in its container, doesn't read. It imports the
-standard library and docproc's own packages alone.
+variable `cmd/docproc` reads it from, without the prefix and in snake case, except
+`soffice_memory`, which `cmd/docproc` doesn't read, since it runs soffice in its container. It
+imports the standard library and docproc's own packages alone.
 
 ```go
 package settings
@@ -1135,9 +1135,10 @@ The library ships no policy, so every key but five is required, and zero is no b
 key left unset is refused, never defaulted. An unset `soffice_memory` assembles to `tool_memory`'s
 value, so soffice runs under the bound the host already chose for every tool; set, it is zero or
 more, soffice's own bound when `LibreOfficeExec` runs it through the exec runner. The other four
-optional keys are the ones whose library value already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
-`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `output_writes`,
-the most outputs one part writes to the content store at once, to 1. A set `pdf_dpi`,
+optional keys are the ones whose library value already has a default: an unset `pdf_dpi`
+assembles to `document.DefaultDPI`, 150; an unset `audio_limit` to `audio.DefaultWindowLimit`,
+30s; and an unset `concurrency` or `output_writes`, the most outputs one part writes to the
+content store at once, to 1. A set `pdf_dpi`,
 `concurrency`, or `output_writes` is at least 1, and a set `audio_limit` is over 4s, twice
 `audio.DefaultOverlap`, the shortest window the audio cutter takes. A duration is a Go duration
 string, such as `"90s"` or `"10m"`, as `time.ParseDuration` reads it, and a number in its place is
@@ -1146,10 +1147,10 @@ rule, or both above it.
 
 `Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `LibreOfficeExec`,
 `Inspect.Policy`, `Picture`, `Document.PagesPerProcess`, and every other field of the video, audio,
-and ImageMagick requests stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits` and
-`Release` to `dispatch.New` in its `Config`, and `OutputWrites` as its `Puts`, with the
-`stages.Set`'s `Inspect` as its `Inspect`, so the dispatcher and the stages share one validated
-value of the inspection options.
+and ImageMagick requests stay the zero value, each host's own to set before `Build`. A host
+passes `Run.Limits` and `Release` to `dispatch.New` in its `Config`, and `OutputWrites` as its
+`Puts`, with the `stages.Set`'s `Inspect` as its `Inspect`, so the dispatcher and the stages share
+one validated value of the inspection options.
 
 ## Content
 
