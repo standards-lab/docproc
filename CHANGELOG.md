@@ -9,8 +9,53 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-11-29
+
+This release lets `stages.Build` run soffice on the host, so a host without a docker socket has the
+office and picture routes; `stages.Options.LibreOfficeExec`'s zero value keeps soffice in
+`picture.LibreOfficeImage`. It also renders SVG through librsvg's rsvg-convert in place of magick,
+so docproc never follows an SVG's references to files and URLs, whatever magick was built with.
+The office and picture stages require rsvg-convert, and their identities change: each `Version`
+carries rsvg-convert's version line. `dispatch.Version` stays "1", and the run directory's schema
+stays "2".
+
+### Added
+
+- `picture.RsvgConvertSpec` and `picture.RsvgConvertMinimum`, 2.58, declaring librsvg's
+  rsvg-convert, and `picture.Config.RsvgConvert`, which `picture.NewConverter` requires, panicking
+  on a nil one, and version-checks through `Tool.AtLeast`, refusing one older than the minimum with
+  a `*tool.VersionError` wrapping `tool.ErrTooOld`. 2.58 is Ubuntu 24.04 LTS's, after 2.56.3 fixed
+  CVE-2023-38633; Debian 13 ships 2.60.
+- `stages.Build` builds rsvg-convert through the exec runner, found through the lookup as
+  `rsvg-convert`, as it builds magick, and the office and vision-converted routes require it: a host
+  without it, or with one older than 2.58, has those routes Missing, their rows saying why.
+  rsvg-convert's row in `Set.Tools` carries its minimum, and `Options.Timeout` bounds its runs.
+- `stages.Options.LibreOfficeExec`, which runs soffice on the host through the exec runner, found
+  through the lookup as `soffice`, under `stages.Options.LibreOfficeMemory`, the run's own
+  directory, and the fixed environment every exec-run tool runs under; docker is never looked up
+  for it, and soffice's row in `Set.Tools` names its path. False, its zero value, runs soffice in
+  `picture.LibreOfficeImage` through the container runner, found through the lookup as `docker`,
+  under `Options.Memory`, as before.
+- `stages.Options.LibreOfficeMemory`, soffice's memory bound in bytes when `LibreOfficeExec` is set,
+  its RLIMIT_AS in place of `Options.Memory`, since soffice needs a far larger RLIMIT_AS than the
+  other tools. It has no default: zero is none, and `stages.Build` refuses one below zero with an
+  error matching `stages.ErrRequest`. A soffice run killed by a signal under it is recorded with
+  this bound.
+- The `settings` key `soffice_memory`, whole bytes, zero or more, assembled into
+  `stages.Options.LibreOfficeMemory`, and its field `settings.Settings.SofficeMemory`. It is
+  optional: unset, it assembles to `tool_memory`'s value, so soffice keeps the bound it had before
+  the key existed, and one below zero is refused by name with a `settings.KeyError`. `cmd/docproc`,
+  which runs soffice in its container, doesn't read it.
+
 ### Changed
 
+- An SVG is rendered through rsvg-convert, `--zoom=<density/96> --background-color=white
+  --format=png`, never through magick's `rsvg:` coder, which a magick built without librsvg, as
+  Debian 13's is, reads through ImageMagick's own MSVG renderer, following an `<image href>` to a
+  local file or a URL. The PNG is the same size at the same `Density`, opaque on white, and the same
+  bytes each time it is converted. An rsvg-convert run carries none of `picture.Limits`; the Tool's
+  memory bound and timeout hold it. A failed run's error names rsvg-convert, `picture:
+  rsvg-convert: <copy>: ...`, where it named magick.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), the helper packages `dispatch/dispatchtest`, `internal/tooltest`, and
   `internal/goldentest` included, with each package's fixtures in `<pkg>/test/testdata/`. A test
@@ -676,7 +721,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.12.0...HEAD
+[v0.12.0]: https://github.com/standards-lab/docproc/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/standards-lab/docproc/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/standards-lab/docproc/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/standards-lab/docproc/compare/v0.8.0...v0.9.0

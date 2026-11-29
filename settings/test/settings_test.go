@@ -108,7 +108,9 @@ func TestDecodeAccepts(t *testing.T) {
 		"audio_limit unset":        {"audio_limit": unset{}},
 		"concurrency unset":        {"concurrency": unset{}},
 		"output_writes unset":      {"output_writes": unset{}},
-		"every optional key null":  {"pdf_dpi": nil, "audio_limit": nil, "concurrency": nil, "output_writes": nil},
+		"soffice_memory unset":     {"soffice_memory": unset{}},
+		"soffice_memory zero":      {"soffice_memory": 0},
+		"every optional key null":  {"pdf_dpi": nil, "audio_limit": nil, "concurrency": nil, "output_writes": nil, "soffice_memory": nil},
 		"audio_limit just over 4s": {"audio_limit": "4001ms"},
 	} {
 		s, err := settings.Decode(encode(t, edits))
@@ -166,6 +168,7 @@ func TestDecodeRefusesValues(t *testing.T) {
 		"bomb_size below zero":      {map[string]any{"bomb_size": -1}, []string{"bomb_size", "zero or more"}},
 		"a negative duration":       {map[string]any{"unit_timeout": "-1s"}, []string{"unit_timeout", "below zero"}},
 		"a negative size":           {map[string]any{"tool_memory": -1}, []string{"tool_memory", "below zero"}},
+		"soffice_memory below zero": {map[string]any{"soffice_memory": -1}, []string{"soffice_memory", "below zero"}},
 		"a negative count":          {map[string]any{"archive_entries": -1}, []string{"archive_entries", "below zero"}},
 		"a negative ratio":          {map[string]any{"bomb_ratio": -0.5}, []string{"bomb_ratio"}},
 		"bomb_ratio alone zero":     {map[string]any{"bomb_ratio": 0}, []string{"bomb_ratio and bomb_size"}},
@@ -245,11 +248,12 @@ func TestKeyError(t *testing.T) {
 		keys   []string
 		reason string
 	}{
-		"a value below zero":     {map[string]any{"max_bytes": -1}, []string{"max_bytes"}, "-1 is below zero"},
-		"a value below 1":        {map[string]any{"output_writes": 0}, []string{"output_writes"}, "0 is below 1"},
-		"the bomb rule half off": {map[string]any{"bomb_size": 0}, []string{"bomb_ratio", "bomb_size"}, "set both above zero, or both to zero for no bomb rule"},
-		"a wrong JSON type":      {map[string]any{"pdf_text": "true"}, []string{"pdf_text"}, "a JSON string isn't a boolean"},
-		"an unparsable duration": {map[string]any{"unit_timeout": "soon"}, []string{"unit_timeout"}, `"soon" isn't a duration, such as "90s" or "10m"`},
+		"a value below zero":        {map[string]any{"max_bytes": -1}, []string{"max_bytes"}, "-1 is below zero"},
+		"soffice_memory below zero": {map[string]any{"soffice_memory": -1}, []string{"soffice_memory"}, "-1 is below zero"},
+		"a value below 1":           {map[string]any{"output_writes": 0}, []string{"output_writes"}, "0 is below 1"},
+		"the bomb rule half off":    {map[string]any{"bomb_size": 0}, []string{"bomb_ratio", "bomb_size"}, "set both above zero, or both to zero for no bomb rule"},
+		"a wrong JSON type":         {map[string]any{"pdf_text": "true"}, []string{"pdf_text"}, "a JSON string isn't a boolean"},
+		"an unparsable duration":    {map[string]any{"unit_timeout": "soon"}, []string{"unit_timeout"}, `"soon" isn't a duration, such as "90s" or "10m"`},
 	} {
 		_, err := settings.Decode(encode(t, tc.edits))
 		var ke *settings.KeyError

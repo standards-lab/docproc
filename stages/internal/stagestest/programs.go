@@ -22,6 +22,7 @@ func Programs() map[string]tooltest.Program {
 		"ffprobe":         ffprobeStandin,
 		"magick":          pictureStandin,
 		"soffice":         sofficeStandin,
+		"rsvg-convert":    rsvgStandin,
 		"7zz":             sevenZipStandin,
 		"docproc-onenote": envelopeStandin(onenote.OneNoteMinimum),
 		"docproc-ooxml":   envelopeStandin(office.OfficeMinimum),

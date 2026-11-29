@@ -89,7 +89,7 @@ func (r *EXIFReader) Metadata(ctx context.Context, path string, kind route.Kind)
 	}
 	defer func() { _ = f.Close() }()
 	out := &cappedWriter{limit: exifOutputLimit}
-	stderr := &cli.LimitedBuffer{Limit: magickOutputLimit}
+	stderr := &cli.LimitedBuffer{Limit: outputLimit}
 	err = r.magick.Run(ctx, tool.Invocation{
 		Args:   slices.Concat(r.limits, []string{coder + ":-[0]", "-format", exifFormat, "info:"}),
 		Stdin:  f,

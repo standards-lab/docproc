@@ -336,7 +336,7 @@ How `office` converts through LibreOffice, and why:
   `.tif` and `.tiff` of one stem are each swapped whole, and a swapped-in name is never swapped
   again.
 
-How `picture` runs magick and soffice, and why:
+How `picture` runs magick, soffice, and rsvg-convert, and why:
 
 - An output stem is ASCII letters, digits, `.`, `-`, and `_`, beginning with a letter or digit, so
   magick reads no part of a name made from it as a format prefix, a frame suffix, or a pattern.
@@ -371,6 +371,18 @@ How `picture` runs magick and soffice, and why:
   picture at its own size at its center, so rendering the page at a scale renders the picture at
   that scale; a page of another shape than the pixel size would stretch it. `-trim` then crops to
   what differs from the corners' color and `+repage` drops the crop's offset, PNG in and out.
+- An SVG is rendered by librsvg's own command, rsvg-convert, never by magick: a magick built
+  without librsvg, as Debian 13's is, reads an SVG named `rsvg:` through its own MSVG renderer,
+  which follows an `<image href>` to a local file or a URL. librsvg runs no script, fetches no URL,
+  and loads only a file beside the SVG or below its directory, which holds the copy alone. The run
+  is `--zoom=<density/96> --background-color=white --format=png --output=<png> <copy>`: the zoom
+  scales the SVG's CSS pixels, a 96th of an inch, to the density, as magick's `-density` did, and
+  leaves its physical units true, a fractional size rounded up where magick rounded down; the
+  white background leaves no transparent pixel, and librsvg writes no time chunk, so the PNG is
+  the same bytes each time. It works in the batch's `picture-*` directory, its HOME under the exec
+  runner, so fontconfig's cache is removed with it and never lands in the caller's directory.
+  `--unlimited` is never passed, so librsvg's own bounds on the XML it parses hold; magick's limits
+  don't apply, and the tool's memory bound and timeout do.
 
 How `audio` and `media` run ffmpeg, and why:
 
@@ -792,11 +804,17 @@ type Options struct { // the zero value wires every route, with no bound
     Exclude     []route.Route
     Inspect     inspect.Options // validated once; the archive and document stages' bomb rule
     Timeout     time.Duration   // Spec.Timeout of the unit tools: gs, qpdf, pdfdetach,
-                                // pdftotext, pdfinfo, magick, soffice, docproc-ooxml, ffprobe
+                                // pdftotext, pdfinfo, magick, soffice, rsvg-convert,
+                                // docproc-ooxml, ffprobe
     Idle        time.Duration   // Spec.Idle of the stream tools: ffmpeg, docproc-mail,
                                 // docproc-onenote, 7zz
-    Memory      int64           // tool.Spec.MemoryLimit for every Spec Build builds
+    Memory      int64           // tool.Spec.MemoryLimit for every Spec Build builds, but
+                                // soffice's under LibreOfficeExec
     Env         []string        // tool.Spec.Env
+    LibreOfficeExec bool        // soffice on the host through the exec runner, found as soffice;
+                                // false runs it in picture.LibreOfficeImage, found as docker
+    LibreOfficeMemory int64     // soffice's tool.Spec.MemoryLimit under LibreOfficeExec; zero
+                                // is none, below zero matches ErrRequest
     Concurrency int             // a PDF's pages and an audio part's windows held; zero is one
     Document    document.ImagesRequest // each stage's request, its own defaults where zero;
     Picture     picture.Request        // a part's own fields (Dir, Path, Kind, Stem) are the
@@ -1053,13 +1071,14 @@ How the stages are built, and why:
 `settings` holds a run's settings as one flat JSON object, so a host that takes its bounds as
 JSON, rather than as `cmd/docproc`'s `DOCPROC_` variables, reads and validates them in one step
 and hands them to `stages.Build` and `dispatch.New` as they are. Each key is named for the
-variable `cmd/docproc` reads it from, without the prefix and in snake case. It imports the
-standard library and docproc's own packages alone.
+variable `cmd/docproc` reads it from, without the prefix and in snake case, except
+`soffice_memory`, which `cmd/docproc` doesn't read, since it runs soffice in its container. It
+imports the standard library and docproc's own packages alone.
 
 ```go
 package settings
 type Settings struct { // one pointer field per key, nil when unset; the json tags are the keys
-    ToolMemory *int64; UnitTimeout, StreamIdle *time.Duration
+    ToolMemory, SofficeMemory *int64; UnitTimeout, StreamIdle *time.Duration
     MaxParts *int; MaxBytes *int64; MaxDepth *int
     BombRatio *float64; BombSize *uint64; ArchiveEntries *int
     ClaimRelease *time.Duration; Concurrency, PDFDPI *int; PDFText *bool; PDFMaxPixels *int64
@@ -1089,6 +1108,7 @@ The keys, their formats, where each lands, and whether it is required:
 ```text
 key              JSON                   field                                required
 tool_memory      whole bytes            stages.Options.Memory                yes
+soffice_memory   whole bytes            stages.Options.LibreOfficeMemory     no, tool_memory
 unit_timeout     duration               stages.Options.Timeout               yes
 stream_idle      duration               stages.Options.Idle                  yes
 max_parts        whole number           dispatch.Limits.Parts                yes
@@ -1111,23 +1131,26 @@ audio_limit      duration, over 4s      audio.Request.Limit                  no,
 output_writes    whole number, from 1   dispatch.Config.Puts                 no, 1
 ```
 
-The library ships no policy, so every key but four is required, and zero is no bound: a required
-key left unset is refused, never defaulted. The four optional keys are the ones whose library value
-already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
-`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `output_writes`,
-the most outputs one part writes to the content store at once, to 1. A set `pdf_dpi`,
+The library ships no policy, so every key but five is required, and zero is no bound: a required
+key left unset is refused, never defaulted. An unset `soffice_memory` assembles to `tool_memory`'s
+value, so soffice runs under the bound the host already chose for every tool; set, it is zero or
+more, soffice's own bound when `LibreOfficeExec` runs it through the exec runner. The other four
+optional keys are the ones whose library value already has a default: an unset `pdf_dpi`
+assembles to `document.DefaultDPI`, 150; an unset `audio_limit` to `audio.DefaultWindowLimit`,
+30s; and an unset `concurrency` or `output_writes`, the most outputs one part writes to the
+content store at once, to 1. A set `pdf_dpi`,
 `concurrency`, or `output_writes` is at least 1, and a set `audio_limit` is over 4s, twice
 `audio.DefaultOverlap`, the shortest window the audio cutter takes. A duration is a Go duration
 string, such as `"90s"` or `"10m"`, as `time.ParseDuration` reads it, and a number in its place is
 refused; every value is zero or more, and `bomb_ratio` and `bomb_size` are both zero, for no bomb
 rule, or both above it.
 
-`Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `Inspect.Policy`, `Picture`,
-`Document.PagesPerProcess`, and every other field of the video, audio, and ImageMagick requests
-stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits` and
-`Release` to `dispatch.New` in its `Config`, and `OutputWrites` as its `Puts`, with the
-`stages.Set`'s `Inspect` as its `Inspect`, so the dispatcher and the stages share one validated
-value of the inspection options.
+`Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `LibreOfficeExec`,
+`Inspect.Policy`, `Picture`, `Document.PagesPerProcess`, and every other field of the video, audio,
+and ImageMagick requests stay the zero value, each host's own to set before `Build`. A host
+passes `Run.Limits` and `Release` to `dispatch.New` in its `Config`, and `OutputWrites` as its
+`Puts`, with the `stages.Set`'s `Inspect` as its `Inspect`, so the dispatcher and the stages share
+one validated value of the inspection options.
 
 ## Content
 

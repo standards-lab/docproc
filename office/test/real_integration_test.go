@@ -90,8 +90,12 @@ func realConverter(t *testing.T) *office.Converter {
 	if err != nil {
 		t.Fatalf("magick, a host prerequisite: %v", err)
 	}
+	rs, err := tool.NewExec(t.Context(), picture.RsvgConvertSpec())
+	if err != nil {
+		t.Fatalf("rsvg-convert, a host prerequisite: %v", err)
+	}
 	t.Logf("soffice %s and magick %s on the host", lo.Version(), mg.Version())
-	pc, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo, Limits: hostLimits})
+	pc, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo, RsvgConvert: rs, Limits: hostLimits})
 	if err != nil {
 		t.Fatal(err)
 	}

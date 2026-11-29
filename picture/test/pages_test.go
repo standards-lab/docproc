@@ -204,7 +204,9 @@ func TestConvertNoReader(t *testing.T) {
 func TestNewConverterListFails(t *testing.T) {
 	t.Parallel()
 	st := newStandins(t, "7.1.2-34", func(s *settings) { s.ListFail = "magick: unable to open module file\n" })
-	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: st.mustTool(picture.MagickSpec()), LibreOffice: st.mustTool(picture.LibreOfficeSpec())})
+	c, err := picture.NewConverter(t.Context(), picture.Config{
+		Magick: st.mustTool(picture.MagickSpec()), LibreOffice: st.mustTool(picture.LibreOfficeSpec()), RsvgConvert: st.mustTool(picture.RsvgConvertSpec()),
+	})
 	if c != nil || err == nil || !strings.Contains(err.Error(), "picture: magick's format listing: tool: magick: exit code 1: magick: unable to open module file") {
 		t.Errorf("got %v, %v; want the listing's error", c, err)
 	}

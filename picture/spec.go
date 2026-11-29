@@ -50,3 +50,22 @@ func LibreOfficeSpec() tool.Spec {
 		Minimum:        LibreOfficeMinimum,
 	}
 }
+
+// RsvgConvertMinimum is the oldest librsvg the package accepts: 2.58, the release Ubuntu 24.04 LTS
+// ships, the oldest in a current long-term distribution, and after 2.56.3, which fixed
+// CVE-2023-38633, a path traversal in the URL resolver that let an SVG's reference read a file
+// outside its directory. The options the SVG conversion names are far older; Debian 13 ships 2.60.
+const RsvgConvertMinimum = "2.58"
+
+// RsvgConvertSpec declares librsvg's rsvg-convert, minimum 2.58, for either runner's constructor.
+// rsvg-convert --version prints "rsvg-convert version 2.60.0", and the pattern takes the dotted
+// numbers after it. A caller that needs another program path or a KillAfter period sets them on
+// the Spec returned.
+func RsvgConvertSpec() tool.Spec {
+	return tool.Spec{
+		Program:        "rsvg-convert",
+		VersionArgs:    []string{"--version"},
+		VersionPattern: regexp.MustCompile(`rsvg-convert version (\d+(?:\.\d+)*)`),
+		Minimum:        RsvgConvertMinimum,
+	}
+}

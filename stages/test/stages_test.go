@@ -184,6 +184,165 @@ func TestBuildShim(t *testing.T) {
 	}
 }
 
+func TestBuildLibreOfficeExec(t *testing.T) {
+	t.Parallel()
+	soffice := []route.Route{route.Office, route.VisionConverted}
+	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return slices.Contains(soffice, r) })
+	host := []string{"magick", "soffice", "rsvg-convert", "docproc-ooxml"}
+	for name, c := range map[string]struct {
+		opts   stages.Options
+		looked []string
+		want   dispatch.State
+	}{
+		"on the host": {opts: stages.Options{LibreOfficeExec: true}, looked: host, want: dispatch.Wired},
+		"on the host under its own bound": {
+			opts:   stages.Options{LibreOfficeExec: true, Memory: tooltest.Memory, LibreOfficeMemory: 2 * tooltest.Memory},
+			looked: host, want: dispatch.Wired,
+		},
+		"in a container": {looked: []string{"magick", "docker", "rsvg-convert", "docproc-ooxml"}, want: dispatch.Missing},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			links := map[string]string{
+				"magick": tooltest.Link(t, t.TempDir(), "magick",
+					stagestest.PictureSettings{Formats: stagestest.PictureListing, Limit: c.opts.Memory}),
+				"soffice":       tooltest.Link(t, t.TempDir(), "soffice", stagestest.SofficeSettings{Limit: c.opts.LibreOfficeMemory}),
+				"rsvg-convert":  tooltest.Link(t, t.TempDir(), "rsvg-convert", stagestest.RsvgSettings{}),
+				"docproc-ooxml": tooltest.Link(t, t.TempDir(), "docproc-ooxml", stagestest.EnvelopeSettings{}),
+			}
+			var looked []string
+			lookup := func(program string) (string, error) {
+				looked = append(looked, program)
+				if link, ok := links[program]; ok {
+					return link, nil
+				}
+				return "", errors.New("not here")
+			}
+			opts := c.opts
+			opts.Exclude = others
+			set, err := stages.Build(t.Context(), lookup, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(looked, c.looked) {
+				t.Errorf("looked up %q, want %q", looked, c.looked)
+			}
+			for _, r := range soffice {
+				row := set.Rows[slices.Index(stages.Routes(), r)]
+				_, wired := set.Stages[r]
+				if row.State != c.want || wired != (c.want == dispatch.Wired) {
+					t.Errorf("%s: %s, %q, wired %t; want %s", r, row.State, row.Reason, wired, c.want)
+				}
+				if c.want == dispatch.Missing && !strings.Contains(row.Reason, "soffice: docker not found") {
+					t.Errorf("%s: reason %q, want docker not found", r, row.Reason)
+				}
+			}
+			for _, tl := range set.Tools {
+				if tl.Program != "soffice" {
+					continue
+				}
+				if c.opts.LibreOfficeExec && (tl.From != links["soffice"] || tl.Err != nil || tl.Version == "") {
+					t.Errorf("soffice %+v: want it built from %s", tl, links["soffice"])
+				}
+				if !c.opts.LibreOfficeExec && (tl.From != "" || tl.Err == nil) {
+					t.Errorf("soffice %+v: want docker not found", tl)
+				}
+			}
+		})
+	}
+}
+
+func TestBuildNeedsRsvgConvert(t *testing.T) {
+	t.Parallel()
+	svg := []route.Route{route.Office, route.VisionConverted}
+	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return slices.Contains(svg, r) })
+	for name, c := range map[string]struct {
+		version string
+		want    dispatch.State
+		reason  string
+	}{
+		"present": {version: "2.60.0", want: dispatch.Wired},
+		"absent":  {want: dispatch.Missing, reason: "rsvg-convert: not found"},
+		"too old": {version: "2.56.4", want: dispatch.Missing, reason: "older than"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			links := map[string]string{
+				"magick":        tooltest.Link(t, t.TempDir(), "magick", stagestest.PictureSettings{Formats: stagestest.PictureListing}),
+				"soffice":       tooltest.Link(t, t.TempDir(), "soffice", stagestest.SofficeSettings{}),
+				"docproc-ooxml": tooltest.Link(t, t.TempDir(), "docproc-ooxml", stagestest.EnvelopeSettings{}),
+			}
+			if c.version != "" {
+				links["rsvg-convert"] = tooltest.Link(t, t.TempDir(), "rsvg-convert", stagestest.RsvgSettings{Version: c.version})
+			}
+			lookup := func(program string) (string, error) {
+				if link, ok := links[program]; ok {
+					return link, nil
+				}
+				return "", errors.New("not here")
+			}
+			set, err := stages.Build(t.Context(), lookup, stages.Options{Exclude: others, LibreOfficeExec: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range svg {
+				row := set.Rows[slices.Index(stages.Routes(), r)]
+				_, wired := set.Stages[r]
+				if row.State != c.want || wired != (c.want == dispatch.Wired) || !strings.Contains(row.Reason, c.reason) {
+					t.Errorf("%s: %s, %q, wired %t; want %s with %q", r, row.State, row.Reason, wired, c.want, c.reason)
+				}
+				if c.want == dispatch.Wired && !strings.HasSuffix(row.Tools, "rsvg-convert version "+c.version) {
+					t.Errorf("%s: tools %q, want rsvg-convert's version line last", r, row.Tools)
+				}
+			}
+			i := slices.IndexFunc(set.Tools, func(tl dispatch.Tool) bool { return tl.Program == "rsvg-convert" })
+			if i < 0 {
+				t.Fatalf("tools %+v, want rsvg-convert's row", set.Tools)
+			}
+			if tl := set.Tools[i]; tl.Minimum != picture.RsvgConvertMinimum || (tl.Err == nil) != (c.want == dispatch.Wired) {
+				t.Errorf("rsvg-convert %+v: want minimum %s and an error only when missing", tl, picture.RsvgConvertMinimum)
+			}
+		})
+	}
+}
+
+func TestLibreOfficeMemoryReason(t *testing.T) {
+	t.Parallel()
+	links := map[string]string{
+		"magick":       tooltest.Link(t, t.TempDir(), "magick", stagestest.PictureSettings{Formats: stagestest.PictureListing}),
+		"soffice":      tooltest.Link(t, t.TempDir(), "soffice", stagestest.SofficeSettings{Signal: "ABRT"}),
+		"rsvg-convert": tooltest.Link(t, t.TempDir(), "rsvg-convert", stagestest.RsvgSettings{}),
+	}
+	lookup := func(program string) (string, error) {
+		if link, ok := links[program]; ok {
+			return link, nil
+		}
+		return "", errors.New("not here")
+	}
+	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return r == route.VisionConverted })
+	set, err := stages.Build(t.Context(), lookup, stages.Options{
+		Exclude: others, LibreOfficeExec: true, Memory: tooltest.Memory, LibreOfficeMemory: 2 * tooltest.Memory,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := dispatch.New(dispatch.Config{
+		Stages: set.Stages, Inspect: set.Inspect, Index: dispatch.NewMemoryIndex(0), Content: dispatch.NewMemoryContent(),
+		Puts: 1, Dir: t.TempDir(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	emf := make([]byte, 44)
+	emf[0] = 1
+	copy(emf[40:], " EMF")
+	events := stagestest.DispatchAll(t, d, stagestest.Input(t, "diagram.emf", string(emf)), nil)
+	want := "soffice: killed by SIGABRT under a 16 GiB memory bound"
+	if len(events) != 1 || events[0].Outcome != dispatch.Failed || !strings.Contains(events[0].Reason, want) {
+		t.Errorf("events %+v, want one failed with %q", events, want)
+	}
+}
+
 func TestBuildRefuses(t *testing.T) {
 	t.Parallel()
 	lookup := func(program string) (string, error) {
@@ -195,6 +354,7 @@ func TestBuildRefuses(t *testing.T) {
 		"a negative timeout":         {Timeout: -time.Second},
 		"a negative idle bound":      {Idle: -time.Second},
 		"a negative memory bound":    {Memory: -1},
+		"a negative soffice bound":   {LibreOfficeMemory: -1},
 		"a negative concurrency":     {Concurrency: -1},
 		"a negative DPI":             {Document: document.ImagesRequest{DPI: -1}},
 		"a negative MaxPixels":       {Document: document.ImagesRequest{MaxPixels: -1}},

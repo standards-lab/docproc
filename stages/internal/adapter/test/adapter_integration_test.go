@@ -703,7 +703,7 @@ func pinned(t *testing.T, spec tool.Spec) *tool.Tool {
 func hostPictures(t *testing.T) (*picture.Converter, *tool.Tool, *tool.Tool) {
 	t.Helper()
 	lo, mg := pinned(t, picture.LibreOfficeSpec()), pinned(t, picture.MagickSpec())
-	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo})
+	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo, RsvgConvert: pinned(t, picture.RsvgConvertSpec())})
 	if err != nil {
 		t.Fatal(err)
 	}

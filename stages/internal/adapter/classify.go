@@ -85,6 +85,13 @@ func PartErr(ctx context.Context, err error, memory int64) error {
 	return &refused{reason: reason, err: err}
 }
 
+func runMemory(err error, memory, soffice int64) int64 {
+	if exit, ok := errors.AsType[*tool.ExitError](err); ok && exit.Program == "soffice" {
+		return soffice
+	}
+	return memory
+}
+
 func unitWarning(ctx context.Context, program, where string, err error, memory int64) (dispatch.Warning, error) {
 	content, reason := Classify(ctx, err, memory)
 	if !content {

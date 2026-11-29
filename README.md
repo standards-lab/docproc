@@ -14,7 +14,7 @@ tags.
 ## Install
 
 ```sh
-go get github.com/standards-lab/docproc@v0.11.0
+go get github.com/standards-lab/docproc@v0.12.0
 ```
 
 The module's releases are tagged `vX.Y.Z`, and [`CHANGELOG.md`](CHANGELOG.md) states what each
@@ -100,6 +100,7 @@ made fails before the tool starts.
 | `pdfinfo` | poppler-utils | 22.02 | document |
 | `magick` | ImageMagick | 7.1 | office, picture, vision |
 | `soffice` | LibreOffice | 24.2 | office, picture |
+| `rsvg-convert` | librsvg | 2.58 | office, picture |
 | `7zz` | 7-Zip | 26.06 | archive |
 | `ffmpeg`, `ffprobe` | FFmpeg | 9.0 | audio, video |
 
@@ -107,8 +108,22 @@ made fails before the tool starts.
 CVE-2026-14266 in xz's, and 26.03 through 26.06 fix vulnerabilities they don't name. The text stage
 runs no tool.
 
-The container runner runs a tool inside a digest-pinned image through the docker CLI, 20.10 or
-later: `audio.FFmpegImage` for ffmpeg and ffprobe, `picture.LibreOfficeImage` for soffice.
+rsvg-convert renders every SVG, never magick: a magick built without librsvg, as Debian 13's is,
+renders SVG through ImageMagick's own MSVG renderer, which follows an SVG's references to files
+and URLs. rsvg-convert's minimum, 2.58, is Ubuntu 24.04 LTS's version, after 2.56.3 fixed
+CVE-2023-38633, a path traversal through an SVG's reference. The office stage runs no
+rsvg-convert, since it hands an Office document's SVGs on as stored, but it requires one, because
+it shares the picture package's Converter.
+
+`stages.Build` runs soffice by default inside `picture.LibreOfficeImage`, a digest-pinned image,
+through the container runner and the docker CLI, 20.10 or later, which it finds through the lookup
+as `docker`. With `stages.Options.LibreOfficeExec` set, it runs soffice on the host through the
+exec runner instead and never looks up docker: it finds soffice through the lookup as `soffice`,
+runs it under every exec-run tool's bounds except the memory bound, which
+`stages.Options.LibreOfficeMemory` sets, and names soffice's path in its row in `Set.Tools`.
+`stages.Build` runs every other tool, ffmpeg and ffprobe among them, through the exec runner alone.
+`audio.FFmpegImage` is the image for a host that builds ffmpeg and ffprobe itself through
+`tool.NewContainer`.
 
 ### The memory bound
 
@@ -118,5 +133,11 @@ util-linux's `prlimit --as=<bytes> --`, so the address-space bound is in place b
 runs: `prlimit` must then be on PATH, and `tool.NewExec` refuses a bounded tool without it. A
 tool that dies by a signal under the bound is recorded with both, as in "killed by SIGABRT under a
 256 MiB memory bound".
+
+Run through the exec runner, soffice takes its own bound, `stages.Options.LibreOfficeMemory`, in
+place of `Memory`. It has no default either: zero runs soffice with no bound. soffice needs a far
+larger RLIMIT_AS than the other tools: soffice 26.8 fails to write its output under 4 GiB on a
+host where it converts under 8 GiB. Run in the container, soffice stays under `Memory`, the
+container's `--memory`.
 
 Apache-2.0.

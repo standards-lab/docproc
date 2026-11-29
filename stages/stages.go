@@ -43,18 +43,27 @@ type Options struct {
 	// is the one a 7-Zip listing's flags are weighed under, as inspect.CheckListing weighs them.
 	Inspect inspect.Options
 	// Timeout is a unit run's bound, on every run of a tool whose runs are units: gs, qpdf,
-	// pdfdetach, pdftotext, pdfinfo, magick, soffice, docproc-ooxml, and ffprobe. Zero is none.
+	// pdfdetach, pdftotext, pdfinfo, magick, soffice, rsvg-convert, docproc-ooxml, and ffprobe.
+	// Zero is none.
 	Timeout time.Duration
 	// Idle is a stream run's bound, on every run of a tool whose runs stream: ffmpeg,
 	// docproc-mail, docproc-onenote, and 7zz, each ended once it writes nothing for this long.
 	// Zero is none.
 	Idle time.Duration
-	// Memory is every tool's memory bound in bytes, tool.Spec.MemoryLimit: the exec runner's
-	// RLIMIT_AS through prlimit, which must then be on PATH, and the container runner's --memory.
-	// Zero is none.
+	// Memory is every tool's memory bound in bytes, tool.Spec.MemoryLimit, but soffice's when
+	// LibreOfficeExec is set: the exec runner's RLIMIT_AS through prlimit, which must then be on
+	// PATH, and the container runner's --memory. Zero is none.
 	Memory int64
 	// Env is added to every exec-run tool's fixed environment, tool.Spec.Env.
 	Env []string
+	// LibreOfficeExec runs soffice on the host through the exec runner, found through the lookup
+	// as soffice, under LibreOfficeMemory and the other bounds every exec-run tool runs under, and
+	// docker is never looked up for it. False runs soffice in picture.LibreOfficeImage through the
+	// container runner, found through the lookup as docker, under Memory.
+	LibreOfficeExec bool
+	// LibreOfficeMemory is soffice's memory bound in bytes when LibreOfficeExec is set, its
+	// RLIMIT_AS through prlimit, which must then be on PATH, in place of Memory. Zero is none.
+	LibreOfficeMemory int64
 	// Concurrency is how many of a PDF's pages and an audio part's windows are held at once,
 	// overriding the Document and Audio requests' own. Zero is 1, one at a time.
 	Concurrency int
@@ -86,6 +95,8 @@ func (o Options) check() error {
 		return refuse("a time bound is below zero")
 	case o.Memory < 0:
 		return refuse("memory bound %d is below zero", o.Memory)
+	case o.LibreOfficeMemory < 0:
+		return refuse("soffice's memory bound %d is below zero", o.LibreOfficeMemory)
 	case o.Concurrency < 0:
 		return refuse("concurrency %d is below zero", o.Concurrency)
 	case o.Document.DPI < 0, o.Document.MaxPixels < 0, o.Document.PagesPerProcess < 0:
@@ -105,6 +116,13 @@ func (o Options) check() error {
 }
 
 func (o Options) concurrency() int { return max(o.Concurrency, 1) }
+
+func (o Options) sofficeMemory() int64 {
+	if o.LibreOfficeExec {
+		return o.LibreOfficeMemory
+	}
+	return o.Memory
+}
 
 // Set is what Build made of the host: the stages to register, every tool it tried, in a fixed
 // order, one row per route, in [Routes] order, and the inspection options it validated, for
@@ -131,6 +149,7 @@ func specs() []spec {
 		{Spec: document.PDFInfoSpec()},
 		{Spec: picture.MagickSpec()},
 		{Spec: picture.LibreOfficeSpec(), image: picture.LibreOfficeImage},
+		{Spec: picture.RsvgConvertSpec()},
 		{Spec: office.OfficeSpec()},
 		{Spec: email.MailSpec(), stream: true},
 		{Spec: onenote.OneNoteSpec(), stream: true},
@@ -226,6 +245,12 @@ func Build(ctx context.Context, lookup Lookup, opts Options) (Set, error) {
 			continue
 		}
 		sp.MemoryLimit, sp.Env = opts.Memory, slices.Clone(opts.Env)
+		if sp.Program == "soffice" {
+			sp.MemoryLimit = opts.sofficeMemory()
+			if opts.LibreOfficeExec {
+				sp.image = ""
+			}
+		}
 		if sp.stream {
 			sp.Idle = opts.Idle
 		} else {
@@ -326,7 +351,9 @@ func buildDocument(_ context.Context, t tools, opts Options) (dispatch.Stage, er
 }
 
 func pictures(ctx context.Context, t tools, opts Options) (*picture.Converter, error) {
-	return picture.NewConverter(ctx, picture.Config{Magick: t["magick"], LibreOffice: t["soffice"], Limits: opts.Magick})
+	return picture.NewConverter(ctx, picture.Config{
+		Magick: t["magick"], LibreOffice: t["soffice"], RsvgConvert: t["rsvg-convert"], Limits: opts.Magick,
+	})
 }
 
 func buildOffice(ctx context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -340,8 +367,8 @@ func buildOffice(ctx context.Context, t tools, opts Options) (dispatch.Stage, er
 		return nil, err
 	}
 	return adapter.NewOfficeStage(adapter.OfficeConfig{
-		Converter: c, Version: adapter.Versions(of, t["soffice"], t["magick"]),
-		MetafileScale: opts.Picture.MetafileScale, Memory: opts.Memory,
+		Converter: c, Version: adapter.Versions(of, t["soffice"], t["magick"], t["rsvg-convert"]),
+		MetafileScale: opts.Picture.MetafileScale, Memory: opts.Memory, LibreOfficeMemory: opts.sofficeMemory(),
 	}), nil
 }
 
@@ -355,7 +382,8 @@ func buildPicture(ctx context.Context, t tools, opts Options) (dispatch.Stage, e
 		return nil, err
 	}
 	return adapter.NewPictureStage(adapter.PictureConfig{
-		Converter: p, EXIF: r, Version: adapter.Versions(t["magick"], t["soffice"]), Request: opts.Picture, Memory: opts.Memory,
+		Converter: p, EXIF: r, Version: adapter.Versions(t["magick"], t["soffice"], t["rsvg-convert"]), Request: opts.Picture, Memory: opts.Memory,
+		LibreOfficeMemory: opts.sofficeMemory(),
 	}), nil
 }
 

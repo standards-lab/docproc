@@ -3,8 +3,8 @@
 Bunrei, the data-intelligence capstone's processing service, is planned. It runs docinfer's jobs
 over docproc's dispatcher, stages, and stores, which it wires, and builds the go-ai clients docinfer
 calls. The capstone root's notes hold its contracts; this note holds what Bunrei keeps to itself:
-its input, its jobs and their fencing, and its state, which the `state` task settles
-(`standards-lab/context/data-intelligence.md`, "Design").
+its input, its jobs and their fencing, its tools and routes, and its state, which the `state` task
+settles (`standards-lab/context/data-intelligence.md`, "Design").
 
 ## Queries and Commands
 
@@ -30,6 +30,19 @@ subject under the expected-last-subject-sequence check, which is its transaction
   only `cancelled` follows, or on a `started` newer than its own, after which it appends nothing. A
   refused append reads the subject's tail and acts on either alike.
 - **The profile** resolves to a `docinfer.Pipeline`, one per profile.
+
+## Tools and routes
+
+Bunrei wires docproc's `stages` and `dispatch` from a `settings.Run` assembled from its `docproc`
+block, as `cmd/docproc` does, and its dispatcher works under `work_dir`, one volume per replica that
+the deployment mounts. Bunrei's service image holds every tool docproc's routes run, and Bunrei
+builds its stages with `stages.Options.LibreOfficeExec` set, so every tool, soffice included, runs
+through the exec runner. soffice runs under the `soffice_memory` settings key's bound, every other
+tool under `tool_memory`'s. rsvg-convert renders SVG, from Debian's librsvg2-bin. Startup requires
+every route not in Bunrei's `jobs.exclude` and refuses to run while one has no processor, naming its
+stage row's reason. Bunrei's
+[`docs/image.md`](https://github.com/JaimeStill/capstone-bunrei/blob/main/docs/image.md) describes
+the image.
 
 ## State and subjects
 
@@ -76,8 +89,6 @@ data-intelligence.md queues these asks of go-messaging's NATS provider, sized by
 
 ## Assumptions
 
-- Assumes Bunrei wires docproc's `stages` and `dispatch` from a `settings.Run`, as `cmd/docproc`
-  does.
 - Assumes one `docinfer.Bounds` per replica, shared by its pipelines, one per profile.
 - Assumes Bunrei speaks Chat Completions to the gateway, its consumer key the bearer token.
 - Assumes the consumer stores chunks by their identity, so a batch a redelivered job repeats changes

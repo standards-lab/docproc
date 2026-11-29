@@ -38,11 +38,14 @@ func (e *KeyError) Error() string {
 // Unwrap returns ErrRequest.
 func (e *KeyError) Unwrap() error { return ErrRequest }
 
-// Settings are a run's settings, one key for each, nil when unset. Every key but PDFDPI,
-// Concurrency, AudioLimit, and OutputWrites is required, and zero is no bound.
+// Settings are a run's settings, one key for each, nil when unset. Every key but SofficeMemory,
+// PDFDPI, Concurrency, AudioLimit, and OutputWrites is required, and zero is no bound.
 type Settings struct {
 	// ToolMemory is every tool's memory bound in bytes, tool_memory.
 	ToolMemory *int64 `json:"tool_memory"`
+	// SofficeMemory is soffice's memory bound in bytes when it runs through the exec runner,
+	// soffice_memory; unset, it is ToolMemory.
+	SofficeMemory *int64 `json:"soffice_memory"`
 	// UnitTimeout is a unit run's bound, unit_timeout.
 	UnitTimeout *time.Duration `json:"unit_timeout"`
 	// StreamIdle is a stream run's idle bound, stream_idle.
@@ -182,6 +185,7 @@ func (s Settings) Validate() error {
 	}
 	errs = append(errs,
 		atLeast("tool_memory", s.ToolMemory, 0),
+		atLeast("soffice_memory", s.SofficeMemory, 0),
 		atLeast("unit_timeout", s.UnitTimeout, 0),
 		atLeast("stream_idle", s.StreamIdle, 0),
 		atLeast("max_parts", s.MaxParts, 0),

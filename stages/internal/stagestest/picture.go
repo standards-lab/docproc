@@ -3,6 +3,7 @@
 package stagestest
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/standards-lab/docproc/internal/tooltest"
@@ -19,13 +21,22 @@ import (
 	"github.com/standards-lab/docproc/tool"
 )
 
-// PictureSettings is a stand-in magick's settings: its format listing, the pages it converts, and
-// the EXIF it reports by its input's SHA-256, or fails with.
+// PictureSettings is a stand-in magick's settings: its format listing, the pages it converts, the
+// EXIF it reports by its input's SHA-256, or fails with, and the RLIMIT_AS its version command
+// requires, any when zero.
 type PictureSettings struct {
 	Formats  string            `json:"formats"`
 	Pages    int               `json:"pages"`
 	EXIF     map[string]string `json:"exif,omitzero"`
 	EXIFFail string            `json:"exif_fail,omitzero"`
+	Limit    int64             `json:"limit,omitzero"`
+}
+
+// SofficeSettings is a stand-in soffice's settings: the RLIMIT_AS its version command requires,
+// any when zero, and the signal a conversion dies by; without one, a conversion exits 2.
+type SofficeSettings struct {
+	Limit  int64  `json:"limit,omitzero"`
+	Signal string `json:"signal,omitzero"`
 }
 
 // PictureListing is a magick format listing that reads AVIF, HEIC, and WebP.
@@ -45,6 +56,10 @@ func pictureStandin(r tooltest.Run) int {
 	args := r.Args
 	switch {
 	case len(args) == 1 && args[0] == "-version":
+		if err := requireLimit(settings.Limit); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
 		fmt.Println("Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 https://imagemagick.org")
 		return 0
 	case slices.Equal(args, []string{"-list", "format", "null:"}):
@@ -74,12 +89,73 @@ func pictureStandin(r tooltest.Run) int {
 }
 
 func sofficeStandin(r tooltest.Run) int {
+	var settings SofficeSettings
+	if err := r.Settings(&settings); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
 	if len(r.Args) == 1 && r.Args[0] == "--version" {
+		if err := requireLimit(settings.Limit); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
 		fmt.Println("LibreOffice 26.8.1.1 680(Build:1)")
 		return 0
 	}
+	if settings.Signal != "" {
+		err := syscall.Exec("/bin/sh", []string{"sh", "-c", "kill -s " + settings.Signal + " $$"}, nil)
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
 	fmt.Fprintf(os.Stderr, "stand-in: unexpected arguments %q\n", r.Args)
 	return 2
+}
+
+// RsvgSettings is a stand-in rsvg-convert's settings: the version its version command prints,
+// 2.60.0 when empty.
+type RsvgSettings struct {
+	Version string `json:"version,omitzero"`
+}
+
+func rsvgStandin(r tooltest.Run) int {
+	var settings RsvgSettings
+	if err := r.Settings(&settings); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if len(r.Args) == 1 && r.Args[0] == "--version" {
+		fmt.Printf("rsvg-convert version %s\n", cmp.Or(settings.Version, "2.60.0"))
+		return 0
+	}
+	var output string
+	for _, a := range r.Args {
+		if path, ok := strings.CutPrefix(a, "--output="); ok {
+			output = path
+		}
+	}
+	if output == "" {
+		fmt.Fprintf(os.Stderr, "stand-in: unexpected arguments %q\n", r.Args)
+		return 2
+	}
+	if err := os.WriteFile(output, []byte(route.PNGSignature+r.Args[0]), 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	return 0
+}
+
+func requireLimit(want int64) error {
+	if want == 0 {
+		return nil
+	}
+	var l syscall.Rlimit
+	if err := syscall.Getrlimit(syscall.RLIMIT_AS, &l); err != nil {
+		return err
+	}
+	if l.Cur != uint64(want) {
+		return fmt.Errorf("stand-in: RLIMIT_AS %d, want %d", l.Cur, want)
+	}
+	return nil
 }
 
 const noEXIF = "1 1\n"
@@ -126,8 +202,8 @@ func StandinPictureStage(t *testing.T, listing string, pages int) *adapter.Pictu
 	return PictureStageOver(t, PictureSettings{Formats: listing, Pages: pages})
 }
 
-// PictureStageOver returns a picture stage over a stand-in magick with settings and a stand-in
-// soffice.
+// PictureStageOver returns a picture stage over a stand-in magick with settings, a stand-in
+// soffice, and a stand-in rsvg-convert.
 func PictureStageOver(t *testing.T, settings PictureSettings) *adapter.PictureStage {
 	t.Helper()
 	mg, r := StandinEXIF(t, settings)
@@ -137,7 +213,13 @@ func PictureStageOver(t *testing.T, settings PictureSettings) *adapter.PictureSt
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo})
+	rspec := picture.RsvgConvertSpec()
+	rspec.Program = tooltest.Link(t, t.TempDir(), "rsvg-convert", RsvgSettings{})
+	rs, err := tool.NewExec(t.Context(), rspec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo, RsvgConvert: rs})
 	if err != nil {
 		t.Fatal(err)
 	}

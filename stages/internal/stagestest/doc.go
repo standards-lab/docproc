@@ -8,7 +8,7 @@
 //
 //   - [Programs] returns the stand-ins a TestMain passes tooltest.Main.
 //   - [GSSettings], [PDFToTextSettings], [PDFInfoSettings], [FFSettings], [PictureSettings],
-//     [SevenZipSettings], and [EnvelopeSettings] are the stand-ins' settings.
+//     [RsvgSettings], [SevenZipSettings], and [EnvelopeSettings] are the stand-ins' settings.
 //   - [MediaPattern] returns the frame pattern of a stand-in ffmpeg's run.
 //   - [StandinEXIF] returns an EXIF reader over a stand-in magick.
 //   - [PictureListing] is a stand-in magick's format listing.
