@@ -22,12 +22,14 @@ const officeVersion = "3"
 
 // OfficeConfig is what [NewOfficeStage] builds the office stage over: Converter is required;
 // Version is its tools' version lines; MetafileScale is a metafile's scale, zero for the default;
-// and Memory is the tools' memory bound in bytes, zero for none.
+// Memory is the other tools' memory bound in bytes, zero for none; and LibreOfficeMemory is
+// soffice's, zero for none.
 type OfficeConfig struct {
-	Converter     *office.Converter
-	Version       string
-	MetafileScale int
-	Memory        int64
+	Converter         *office.Converter
+	Version           string
+	MetafileScale     int
+	Memory            int64
+	LibreOfficeMemory int64
 }
 
 // OfficeStage is the office stage, route.Office's: a document's and each sheet's Markdown, each
@@ -36,6 +38,7 @@ type OfficeStage struct {
 	converter *office.Converter
 	scale     int
 	memory    int64
+	soffice   int64
 	id        dispatch.Identity
 }
 
@@ -45,7 +48,7 @@ func NewOfficeStage(cfg OfficeConfig) *OfficeStage {
 		panic("stages: OfficeConfig.Converter is nil")
 	}
 	scale := cmp.Or(cfg.MetafileScale, picture.DefaultMetafileScale)
-	return &OfficeStage{converter: cfg.Converter, scale: scale, memory: cfg.Memory, id: identity("office", cfg.Version, struct {
+	return &OfficeStage{converter: cfg.Converter, scale: scale, memory: cfg.Memory, soffice: cfg.LibreOfficeMemory, id: identity("office", cfg.Version, struct {
 		Stage   string         `json:"stage"`
 		Schema  string         `json:"schema"`
 		Request office.Request `json:"request"`
@@ -70,7 +73,7 @@ func (s *OfficeStage) Prepare(ctx context.Context, p dispatch.Part, dir string) 
 			}
 			if err != nil {
 				if !errors.Is(err, errStopped) {
-					yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("office stage: %w", err), s.memory))
+					yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("office stage: %w", err), runMemory(err, s.memory, s.soffice)))
 				}
 				return
 			}

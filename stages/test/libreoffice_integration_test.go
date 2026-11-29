@@ -26,7 +26,9 @@ func TestLibreOfficeExec(t *testing.T) {
 		return exec.LookPath(program)
 	}
 	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return r == route.Office })
-	set, err := stages.Build(t.Context(), lookup, stages.Options{Exclude: others, LibreOfficeExec: true})
+	set, err := stages.Build(t.Context(), lookup, stages.Options{
+		Exclude: others, LibreOfficeExec: true, Memory: 2 << 30, LibreOfficeMemory: 8 << 30,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

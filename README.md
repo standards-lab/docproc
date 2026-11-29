@@ -110,8 +110,9 @@ runs no tool.
 `stages.Build` runs soffice inside `picture.LibreOfficeImage`, a digest-pinned image, through the
 container runner and the docker CLI, 20.10 or later, which it finds through the lookup as `docker`.
 With `stages.Options.LibreOfficeExec` set, it runs soffice on the host through the exec runner
-instead, found through the lookup as `soffice` under the bounds every exec-run tool runs under, and
-never looks up docker; soffice's row in `Set.Tools` names its path. It runs every other tool,
+instead, found through the lookup as `soffice` under the bounds every exec-run tool runs under but
+the memory bound, which is `stages.Options.LibreOfficeMemory`, and never looks up docker; soffice's
+row in `Set.Tools` names its path. It runs every other tool,
 ffmpeg and ffprobe among them, through the exec runner alone. `audio.FFmpegImage` is the image
 for a host that builds ffmpeg and ffprobe itself through `tool.NewContainer`.
 
@@ -123,5 +124,11 @@ util-linux's `prlimit --as=<bytes> --`, so the address-space bound is in place b
 runs: `prlimit` must then be on PATH, and `tool.NewExec` refuses a bounded tool without it. A
 tool that dies by a signal under the bound is recorded with both, as in "killed by SIGABRT under a
 256 MiB memory bound".
+
+soffice run through the exec runner takes its own bound, `stages.Options.LibreOfficeMemory`, in
+place of `Memory`, with no default either: zero runs it with none. soffice needs a far larger
+RLIMIT_AS than the other tools: soffice 26.8 fails to write its output under 4 GiB on a host where
+it converts under 8 GiB. Run in the
+container, soffice stays under `Memory`, the container's `--memory`.
 
 Apache-2.0.

@@ -188,19 +188,25 @@ func TestBuildLibreOfficeExec(t *testing.T) {
 	t.Parallel()
 	soffice := []route.Route{route.Office, route.VisionConverted}
 	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return slices.Contains(soffice, r) })
+	host := []string{"magick", "soffice", "docproc-ooxml"}
 	for name, c := range map[string]struct {
-		exec   bool
+		opts   stages.Options
 		looked []string
 		want   dispatch.State
 	}{
-		"on the host":    {exec: true, looked: []string{"magick", "soffice", "docproc-ooxml"}, want: dispatch.Wired},
+		"on the host": {opts: stages.Options{LibreOfficeExec: true}, looked: host, want: dispatch.Wired},
+		"on the host under its own bound": {
+			opts:   stages.Options{LibreOfficeExec: true, Memory: tooltest.Memory, LibreOfficeMemory: 2 * tooltest.Memory},
+			looked: host, want: dispatch.Wired,
+		},
 		"in a container": {looked: []string{"magick", "docker", "docproc-ooxml"}, want: dispatch.Missing},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			links := map[string]string{
-				"magick":        tooltest.Link(t, t.TempDir(), "magick", stagestest.PictureSettings{Formats: stagestest.PictureListing}),
-				"soffice":       tooltest.Link(t, t.TempDir(), "soffice", struct{}{}),
+				"magick": tooltest.Link(t, t.TempDir(), "magick",
+					stagestest.PictureSettings{Formats: stagestest.PictureListing, Limit: c.opts.Memory}),
+				"soffice":       tooltest.Link(t, t.TempDir(), "soffice", stagestest.SofficeSettings{Limit: c.opts.LibreOfficeMemory}),
 				"docproc-ooxml": tooltest.Link(t, t.TempDir(), "docproc-ooxml", stagestest.EnvelopeSettings{}),
 			}
 			var looked []string
@@ -211,7 +217,9 @@ func TestBuildLibreOfficeExec(t *testing.T) {
 				}
 				return "", errors.New("not here")
 			}
-			set, err := stages.Build(t.Context(), lookup, stages.Options{Exclude: others, LibreOfficeExec: c.exec})
+			opts := c.opts
+			opts.Exclude = others
+			set, err := stages.Build(t.Context(), lookup, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -232,14 +240,50 @@ func TestBuildLibreOfficeExec(t *testing.T) {
 				if tl.Program != "soffice" {
 					continue
 				}
-				if c.exec && (tl.From != links["soffice"] || tl.Err != nil || tl.Version == "") {
+				if c.opts.LibreOfficeExec && (tl.From != links["soffice"] || tl.Err != nil || tl.Version == "") {
 					t.Errorf("soffice %+v: want it built from %s", tl, links["soffice"])
 				}
-				if !c.exec && (tl.From != "" || tl.Err == nil) {
+				if !c.opts.LibreOfficeExec && (tl.From != "" || tl.Err == nil) {
 					t.Errorf("soffice %+v: want docker not found", tl)
 				}
 			}
 		})
+	}
+}
+
+func TestLibreOfficeMemoryReason(t *testing.T) {
+	t.Parallel()
+	links := map[string]string{
+		"magick":  tooltest.Link(t, t.TempDir(), "magick", stagestest.PictureSettings{Formats: stagestest.PictureListing}),
+		"soffice": tooltest.Link(t, t.TempDir(), "soffice", stagestest.SofficeSettings{Signal: "ABRT"}),
+	}
+	lookup := func(program string) (string, error) {
+		if link, ok := links[program]; ok {
+			return link, nil
+		}
+		return "", errors.New("not here")
+	}
+	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return r == route.VisionConverted })
+	set, err := stages.Build(t.Context(), lookup, stages.Options{
+		Exclude: others, LibreOfficeExec: true, Memory: tooltest.Memory, LibreOfficeMemory: 2 * tooltest.Memory,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := dispatch.New(dispatch.Config{
+		Stages: set.Stages, Inspect: set.Inspect, Index: dispatch.NewMemoryIndex(0), Content: dispatch.NewMemoryContent(),
+		Puts: 1, Dir: t.TempDir(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	emf := make([]byte, 44)
+	emf[0] = 1
+	copy(emf[40:], " EMF")
+	events := stagestest.DispatchAll(t, d, stagestest.Input(t, "diagram.emf", string(emf)), nil)
+	want := "soffice: killed by SIGABRT under a 16 GiB memory bound"
+	if len(events) != 1 || events[0].Outcome != dispatch.Failed || !strings.Contains(events[0].Reason, want) {
+		t.Errorf("events %+v, want one failed with %q", events, want)
 	}
 }
 
@@ -254,6 +298,7 @@ func TestBuildRefuses(t *testing.T) {
 		"a negative timeout":         {Timeout: -time.Second},
 		"a negative idle bound":      {Idle: -time.Second},
 		"a negative memory bound":    {Memory: -1},
+		"a negative soffice bound":   {LibreOfficeMemory: -1},
 		"a negative concurrency":     {Concurrency: -1},
 		"a negative DPI":             {Document: document.ImagesRequest{DPI: -1}},
 		"a negative MaxPixels":       {Document: document.ImagesRequest{MaxPixels: -1}},

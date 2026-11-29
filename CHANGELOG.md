@@ -19,10 +19,16 @@ a host that doesn't set it wires the same stages from the same tools. No stage i
 ### Added
 
 - `stages.Options.LibreOfficeExec`, which runs soffice on the host through the exec runner, found
-  through the lookup as `soffice`, under the memory bound, the run's own directory, and the fixed
-  environment every exec-run tool runs under; docker is never looked up for it, and soffice's row
-  in `Set.Tools` names its path. False, its zero value, runs soffice in `picture.LibreOfficeImage`
-  through the container runner, found through the lookup as `docker`, as before.
+  through the lookup as `soffice`, under `stages.Options.LibreOfficeMemory`, the run's own
+  directory, and the fixed environment every exec-run tool runs under; docker is never looked up
+  for it, and soffice's row in `Set.Tools` names its path. False, its zero value, runs soffice in
+  `picture.LibreOfficeImage` through the container runner, found through the lookup as `docker`,
+  under `Options.Memory`, as before.
+- `stages.Options.LibreOfficeMemory`, soffice's memory bound in bytes when `LibreOfficeExec` is set,
+  its RLIMIT_AS in place of `Options.Memory`, since soffice needs a far larger RLIMIT_AS than the
+  other tools. It has no default: zero is none, and `stages.Build` refuses one below zero with an
+  error matching `stages.ErrRequest`. A soffice run killed by a signal under it is recorded with
+  this bound.
 
 ### Changed
 

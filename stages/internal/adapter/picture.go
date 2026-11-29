@@ -17,13 +17,15 @@ const pictureVersion = "2"
 
 // PictureConfig is what [NewPictureStage] builds the picture stage over: Converter and EXIF are
 // required; Version is its tools' version lines; Request is every picture's conversion request;
-// and Memory is the tools' memory bound in bytes, zero for none.
+// Memory is magick's memory bound in bytes, zero for none; and LibreOfficeMemory is soffice's, zero
+// for none.
 type PictureConfig struct {
-	Converter *picture.Converter
-	EXIF      exifReader
-	Version   string
-	Request   picture.Request
-	Memory    int64
+	Converter         *picture.Converter
+	EXIF              exifReader
+	Version           string
+	Request           picture.Request
+	Memory            int64
+	LibreOfficeMemory int64
 }
 
 // PictureStage is the picture stage, route.VisionConverted's: a picture's metadata record, then
@@ -33,6 +35,7 @@ type PictureStage struct {
 	exif      exifReader
 	request   picture.Request
 	memory    int64
+	soffice   int64
 	id        dispatch.Identity
 }
 
@@ -48,7 +51,7 @@ func NewPictureStage(cfg PictureConfig) *PictureStage {
 		MetafileScale: cmp.Or(cfg.Request.MetafileScale, picture.DefaultMetafileScale),
 		Density:       cmp.Or(cfg.Request.Density, picture.DefaultDensity),
 	}
-	return &PictureStage{converter: cfg.Converter, exif: cfg.EXIF, request: req, memory: cfg.Memory, id: identity("picture", cfg.Version, struct {
+	return &PictureStage{converter: cfg.Converter, exif: cfg.EXIF, request: req, memory: cfg.Memory, soffice: cfg.LibreOfficeMemory, id: identity("picture", cfg.Version, struct {
 		Stage   string          `json:"stage"`
 		Request picture.Request `json:"request"`
 	}{pictureVersion, req})}
@@ -71,7 +74,7 @@ func (s *PictureStage) Prepare(ctx context.Context, p dispatch.Part, dir string)
 			yield(dispatch.Item{}, fmt.Errorf("picture stage: %w: %w", dispatch.ErrNoProcessor, err))
 			return
 		case err != nil:
-			yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("picture stage: %w", err), s.memory))
+			yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("picture stage: %w", err), runMemory(err, s.memory, s.soffice)))
 			return
 		}
 		if !pictureMetadata(ctx, "picture", s.exif, p, s.memory, yield) {
