@@ -23,7 +23,8 @@ type StageBuilder func(ctx context.Context, opts stages.Options) (stages.Set, er
 // stage builder, and the docproc build that writes the run.
 type Config struct {
 	// Bounds are the run's bounds: the options the stages are built under, to whose Exclude the
-	// command adds the routes --exclude names, and each dispatch's Limits, Release, and OutputWrites.
+	// command adds the routes --exclude names, and the Limits, Release, and OutputWrites, as Puts,
+	// each dispatch takes.
 	Bounds settings.Run
 	// Build builds the stages; it is required.
 	Build StageBuilder

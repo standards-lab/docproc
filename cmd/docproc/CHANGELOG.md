@@ -13,8 +13,8 @@ postgres modules, and each system tool under `tools/` keep their own.
 ## [v0.2.9] - 2026-11-28
 
 This release reads its run bounds through the docproc base module's new package `settings`, at
-v0.11.0, and adds `DOCPROC_OUTPUT_WRITES`. Its exit codes and run directory's schema are unchanged, and
-every existing variable keeps its meaning and its default.
+v0.11.0, and adds `DOCPROC_OUTPUT_WRITES`. Its exit codes and run directory's schema are
+unchanged, and every existing variable keeps its meaning and its default.
 
 ### Added
 
