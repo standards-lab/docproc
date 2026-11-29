@@ -66,6 +66,8 @@ settings                   a run's settings as one JSON object, validated and as
                              output-writes bounds
 internal/tooltest,         test helpers: the unit tier's stand-in tool, golden sums, and
   goldentest, mediatest      media's stand-in ffmpeg run
+stages/internal/stagestest test helpers the stages and adapter tests share: the stages'
+                             stand-in programs and stages, and the dispatch helpers
 rundir, rundir/schema      cmd/docproc's run directory: its shapes, read and written
 metadata                   the metadata records' shapes, one per format; imports dispatch
                              only

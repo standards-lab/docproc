@@ -625,7 +625,7 @@ form. An entry is carried by docproc unless it names another task; `rundir`'s AP
   `report` under `internal/`. Rejected: slab's layout. The architecture page's nested-command
   layout is a pending edit for the goal's sync.
 - **DP-11 · `rundir`'s contract was tested only from the command.** Accepted → docproc.
-  `rundir/testdata` holds one committed schema "2" run directory that `rundir`'s tests read
+  `rundir/test/testdata` holds one committed schema "2" run directory that `rundir`'s tests read
   through the reader's API and write again through the writer's.
 - **DP-12 · A symbolic link or special file argument yielded nothing, silently.** Accepted →
   docproc. A named argument that is a link is followed; one that is neither file nor directory,

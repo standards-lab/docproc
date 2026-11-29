@@ -27,7 +27,7 @@ func writeTree(t *testing.T, dir string, files ...string) {
 func TestReadFixtures(t *testing.T) {
 	repo := t.TempDir()
 	writeTree(t, repo,
-		"stages/testdata/fixtures.tsv", "b/testdata/two.txt\ttext\tprepared\na/testdata/one.zip\tarchive\tprepared\n",
+		"stages/test/testdata/fixtures.tsv", "b/testdata/two.txt\ttext\tprepared\na/testdata/one.zip\tarchive\tprepared\n",
 		"a/testdata/one.zip", "one", "b/testdata/two.txt", "two")
 
 	got, err := integration.ReadFixtures(repo)
@@ -43,7 +43,7 @@ func TestReadFixtures_NoTree(t *testing.T) {
 
 	_, err := integration.ReadFixtures(repo)
 
-	list := filepath.Join(repo, "stages", "testdata", "fixtures.tsv")
+	list := filepath.Join(repo, "stages", "test", "testdata", "fixtures.tsv")
 	if !errors.Is(err, integration.ErrNoFixtures) || !strings.Contains(err.Error(), list) {
 		t.Errorf("ReadFixtures = %v, want an error matching ErrNoFixtures naming %s", err, list)
 	}
@@ -52,7 +52,7 @@ func TestReadFixtures_NoTree(t *testing.T) {
 func TestReadFixtures_MissingFixture(t *testing.T) {
 	repo := t.TempDir()
 	writeTree(t, repo,
-		"stages/testdata/fixtures.tsv", "a/testdata/one.zip\tarchive\tprepared\na/testdata/gone.pdf\tdocument\tprepared\n",
+		"stages/test/testdata/fixtures.tsv", "a/testdata/one.zip\tarchive\tprepared\na/testdata/gone.pdf\tdocument\tprepared\n",
 		"a/testdata/one.zip", "one")
 
 	_, err := integration.ReadFixtures(repo)

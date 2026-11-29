@@ -20,6 +20,7 @@
 | `metadata` | The metadata records' shapes, one per format, each a JSON value under a versioned media type `dispatch` declares: `Office`, an office package's properties and the format it was converted from; `PDF`, a PDF's information dictionary, XMP metadata, and version; `Media`, an audio or video file's container format, duration, bit rate, and tags, and its streams; and `Picture`, a picture's EXIF capture time, camera, orientation, size, GPS position, and properties. It imports no docproc package but `dispatch`, so a reader decodes a record without compiling the stages. |
 | `internal/cli` | The envelope reader the three readers share: their lines, stderr warnings, exit codes, and media names; and the ffprobe report audio and media read. |
 | `internal/goldentest`, `internal/mediatest`, `internal/tooltest` | Test helpers: PNG goldens, media fixtures, and the unit tier's stand-in tool. |
+| `stages/internal/stagestest` | Test helpers the tests of `stages` and its adapters share: a stand-in for each program a stage runs, the stand-in stages over them, and the dispatch helpers. |
 
 A host registers `stages.Build`'s stages with a `dispatch.Dispatcher` and ranges over its
 events. No bound, cap, or limit has a library default: the run bounds (`stages.Options`' Timeout,

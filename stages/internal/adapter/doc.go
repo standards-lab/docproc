@@ -1,8 +1,8 @@
 // Package adapter holds docproc's stage adapters, each a dispatch.Stage over its format package
 // and the tools it requires, and the failure classification they share. stages.Build wires them,
-// and the stages package's tests drive them through this package's exported API; nothing outside
-// the module reaches them. What each stage yields, the failure table, and the rules this package
-// holds once are on the stages package's documentation.
+// and this package's tests, in its test directory, drive them through its exported API; nothing
+// outside the module reaches them. What each stage yields, the failure table, and the rules this
+// package holds once are on the stages package's documentation.
 //
 // Every stage's constructor but the text stage's takes its Config, panics by name on a nil
 // required field, and returns the stage, its identity hashing its request resolved with the
