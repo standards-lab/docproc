@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Run the postgres and storage modules' integration suites, each against a fresh compose service"
+rc=0
+mise -C "$MISE_PROJECT_ROOT" run integration:postgres || rc=1
+mise -C "$MISE_PROJECT_ROOT" run integration:storage || rc=1
+exit $rc

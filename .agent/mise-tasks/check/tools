@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the check's tools step, each tool's check and its third-party notices"
+# Runs scripts/check/tools.sh, one step of the check.
+set -euo pipefail
+exec scripts/check/tools.sh "$@"

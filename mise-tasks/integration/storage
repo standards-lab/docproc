@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Run the storage module's integration suite against a fresh compose SeaweedFS"
+set -e
+export GOWORK=off
+stop() {
+  rc=$?
+  [ "$rc" -eq 0 ] || docker compose logs seaweedfs
+  docker compose down seaweedfs
+  exit "$rc"
+}
+trap stop EXIT
+docker compose up -d --wait --build seaweedfs
+(cd storage && go test -race -tags integration -count=1 -v ./...)

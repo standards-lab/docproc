@@ -32,6 +32,8 @@ the tools part to the system tools under `tools/`.
 - `architecture/principles/context-architecture.md`: the `docs/` pages, the tool contract on
   `docs/tool-contract.md`, and the configuration's reasoning on `docs/development.md`,
   `docs/ci.md`, and `docs/tool-builds.md`.
+- `architecture/principles/agent-separation.md`: the agent area in `.agent/`, the agent profile in
+  `mise.agent.toml`, and `MISE_ENV=agent` in the Claude settings' `env`.
 - `architecture/principles/comments.md`: each `.golangci.yml` enables nolintlint with
   `require-explanation` and `require-specific`.
 - `architecture/standards/go-elemental/principles/dependencies.md`: the base, `storage`,
