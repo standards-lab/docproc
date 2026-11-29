@@ -9,6 +9,11 @@ output contract: a change to them is a change here. This changelog covers docpro
 
 ## [Unreleased]
 
+### Changed
+
+- The crate graph takes htmd 0.7.0 in place of 0.6.1. Its new converter options are opt-in, and the
+  output is unchanged.
+
 ## [v0.2.0] - 2026-11-25
 
 ### Added
