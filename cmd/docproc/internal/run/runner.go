@@ -101,7 +101,7 @@ func (r *runner) dispatch(ctx context.Context, set stages.Set, rec *recorder) (e
 		Dir:     work,
 		Limits:  r.cfg.Bounds.Limits,
 		Inspect: set.Inspect,
-		Puts:    r.cfg.Bounds.Puts,
+		Puts:    r.cfg.Bounds.OutputWrites,
 		Release: r.cfg.Bounds.Release,
 	})
 	if err != nil {

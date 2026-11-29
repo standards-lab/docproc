@@ -39,7 +39,7 @@ func (e *KeyError) Error() string {
 func (e *KeyError) Unwrap() error { return ErrRequest }
 
 // Settings are a run's settings, one key for each, nil when unset. Every key but PDFDPI,
-// Concurrency, AudioLimit, and Puts is required, and zero is no bound.
+// Concurrency, AudioLimit, and OutputWrites is required, and zero is no bound.
 type Settings struct {
 	// ToolMemory is every tool's memory bound in bytes, tool_memory.
 	ToolMemory *int64 `json:"tool_memory"`
@@ -83,8 +83,8 @@ type Settings struct {
 	MagickDisk *int64 `json:"magick_disk"`
 	// AudioLimit is the longest audio window, its overlaps included, audio_limit.
 	AudioLimit *time.Duration `json:"audio_limit"`
-	// Puts is the most content puts in flight per dispatch, puts.
-	Puts *int `json:"puts"`
+	// OutputWrites is the most outputs one part writes to the content store at once, output_writes.
+	OutputWrites *int `json:"output_writes"`
 }
 
 type wire struct {
@@ -173,8 +173,8 @@ func parseDuration(dest **time.Duration, key string, raw json.RawMessage) error 
 
 // Validate refuses settings a run can't take, each refusal naming its key and wrapping ErrRequest:
 // every required key unset, named in one error; a value below zero; BombRatio not finite, or one
-// of BombRatio and BombSize zero and not the other; PDFDPI, Concurrency, or Puts set below 1; and
-// AudioLimit set to a limit the audio cutter refuses, or to zero.
+// of BombRatio and BombSize zero and not the other; PDFDPI, Concurrency, or OutputWrites set below
+// 1; and AudioLimit set to a limit the audio cutter refuses, or to zero.
 func (s Settings) Validate() error {
 	var errs []error
 	if missing := s.missing(); len(missing) > 0 {
@@ -197,7 +197,7 @@ func (s Settings) Validate() error {
 		atLeast("magick_memory", s.MagickMemory, 0),
 		atLeast("magick_map", s.MagickMap, 0),
 		atLeast("magick_disk", s.MagickDisk, 0),
-		atLeast("puts", s.Puts, 1),
+		atLeast("output_writes", s.OutputWrites, 1),
 		s.bomb(),
 		s.audioLimit(),
 	)

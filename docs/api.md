@@ -63,7 +63,7 @@ stages                     Build and its Options, Routes and ParseRoutes, the st
                              identities
 settings                   a run's settings as one JSON object, validated and assembled
                              into stages.Options, dispatch.Limits, and the release and
-                             puts bounds
+                             output-writes bounds
 internal/tooltest,         test helpers: the unit tier's stand-in tool, golden sums, and
   goldentest, mediatest      media's stand-in ffmpeg run
 rundir, rundir/schema      cmd/docproc's run directory: its shapes, read and written
@@ -1062,7 +1062,7 @@ type Settings struct { // one pointer field per key, nil when unset; the json ta
     BombRatio *float64; BombSize *uint64; ArchiveEntries *int
     ClaimRelease *time.Duration; Concurrency, PDFDPI *int; PDFText *bool; PDFMaxPixels *int64
     FrameMaxSide *int; MagickArea, MagickMemory, MagickMap, MagickDisk *int64
-    AudioLimit *time.Duration; Puts *int
+    AudioLimit *time.Duration; OutputWrites *int
 }
 // Decode reads settings from one JSON object and validates them, as Validate does; input that
 // isn't one object, an unknown key, and a value of the wrong JSON type are refused too.
@@ -1071,10 +1071,10 @@ func (s Settings) Validate() error // each refusal names its key; one names ever
 // Assemble validates s and returns its Run, each optional key left unset at its default.
 func (s Settings) Assemble() (Run, error)
 type Run struct {
-    Stages  stages.Options  // for stages.Build; every option no key covers is the zero value
-    Limits  dispatch.Limits // dispatch.Config.Limits
-    Release time.Duration   // dispatch.Config.Release
-    Puts    int             // dispatch.Config.Puts
+    Stages       stages.Options  // for stages.Build; every option no key covers is the zero value
+    Limits       dispatch.Limits // dispatch.Config.Limits
+    Release      time.Duration   // dispatch.Config.Release
+    OutputWrites int             // dispatch.Config.Puts
 }
 var ErrRequest = errors.New("invalid request") // every refusal wraps it
 // KeyError is the refusal of the values of the keys it names, one key or both bomb_ratio and
@@ -1106,14 +1106,15 @@ magick_memory    whole bytes            picture.Limits.Memory                yes
 magick_map       whole bytes            picture.Limits.Map                   yes
 magick_disk      whole bytes            picture.Limits.Disk                  yes
 audio_limit      duration, over 4s      audio.Request.Limit                  no, audio.DefaultWindowLimit
-puts             whole number, from 1   dispatch.Config.Puts                 no, 1
+output_writes    whole number, from 1   dispatch.Config.Puts                 no, 1
 ```
 
 The library ships no policy, so every key but four is required, and zero is no bound: a required
 key left unset is refused, never defaulted. The four optional keys are the ones whose library value
 already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
-`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `puts` to 1. A set
-`pdf_dpi`, `concurrency`, or `puts` is at least 1, and a set `audio_limit` is over 4s, twice
+`audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `output_writes`,
+the most outputs one part writes to the content store at once, to 1. A set `pdf_dpi`,
+`concurrency`, or `output_writes` is at least 1, and a set `audio_limit` is over 4s, twice
 `audio.DefaultOverlap`, the shortest window the audio cutter takes. A duration is a Go duration
 string, such as `"90s"` or `"10m"`, as `time.ParseDuration` reads it, and a number in its place is
 refused; every value is zero or more, and `bomb_ratio` and `bomb_size` are both zero, for no bomb
@@ -1121,9 +1122,10 @@ rule, or both above it.
 
 `Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `Inspect.Policy`, `Picture`,
 `Document.PagesPerProcess`, and every other field of the video, audio, and ImageMagick requests
-stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits`, `Release`,
-and `Puts` to `dispatch.New` in its `Config`, with the `stages.Set`'s `Inspect` as its `Inspect`, so
-the dispatcher and the stages share one validated value of the inspection options.
+stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits` and
+`Release` to `dispatch.New` in its `Config`, and `OutputWrites` as its `Puts`, with the
+`stages.Set`'s `Inspect` as its `Inspect`, so the dispatcher and the stages share one validated
+value of the inspection options.
 
 ## Content
 

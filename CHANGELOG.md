@@ -23,13 +23,14 @@ API changes, `dispatch.Version` stays "1", and the run directory's schema stays 
   snake case: `tool_memory`, `unit_timeout`, `stream_idle`, `max_parts`, `max_bytes`,
   `max_depth`, `bomb_ratio`, `bomb_size`, `archive_entries`, `claim_release`, `concurrency`,
   `pdf_dpi`, `pdf_text`, `pdf_max_pixels`, `frame_max_side`, `magick_area`, `magick_memory`,
-  `magick_map`, `magick_disk`, `audio_limit`, and `puts`. The library sets no bound of its own,
-  so every key but four is required, and zero is no bound. The four optional keys, unset, take a
-  default: `concurrency` 1, `pdf_dpi` `document.DefaultDPI`, `audio_limit`
-  `audio.DefaultWindowLimit`, and `puts` 1. Set, `audio_limit` is over 4s and each other is at
-  least 1. A duration is a Go duration string, such as `"90s"`, and `bomb_ratio` and `bomb_size` are
-  both zero, for no bomb rule, or both above it. The [API page](docs/api.md#settings) states each
-  key's format and the field it lands in.
+  `magick_map`, `magick_disk`, `audio_limit`, and `output_writes`. The library sets no bound of its
+  own, so every key but four is required, and zero is no bound. The four optional keys, unset, take
+  a default: `concurrency` 1, `pdf_dpi` `document.DefaultDPI`, `audio_limit`
+  `audio.DefaultWindowLimit`, and `output_writes`, the most outputs one part writes to the content
+  store at once, 1. Set, `audio_limit` is over 4s and each other is at least 1. A duration is a
+  Go duration string, such as `"90s"`, and `bomb_ratio` and `bomb_size` are both zero, for no bomb
+  rule, or both above it. The [API page](docs/api.md#settings) states each key's format and the
+  field it lands in.
 - `settings.Settings`, one pointer field per key, nil when unset, so an unset key is told from an
   explicit zero; a Go caller sets a key with `new`.
 - `settings.Decode`, which reads settings from one JSON object and validates them; input that
@@ -41,7 +42,8 @@ API changes, `dispatch.Version` stays "1", and the run directory's schema stays 
   host names its own source for each key; it wraps `ErrRequest`.
 - `settings.Run`, the settings in the library's shapes: the `stages.Options` a host passes
   `stages.Build`, every option no key covers left at its zero value for the host to set; and the
-  `dispatch.Limits`, `Release`, and `Puts` the host passes `dispatch.New` in its `Config`.
+  `dispatch.Limits`, `Release`, and `OutputWrites`, as `Puts`, the host passes `dispatch.New` in
+  its `Config`.
 - `Settings.Assemble`, which validates settings and returns their `Run`, each optional key left
   unset at its default.
 

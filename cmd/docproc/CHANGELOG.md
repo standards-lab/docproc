@@ -13,13 +13,14 @@ postgres modules, and each system tool under `tools/` keep their own.
 ## [v0.2.9] - 2026-11-28
 
 This release reads its run bounds through the docproc base module's new package `settings`, at
-v0.11.0, and adds `DOCPROC_PUTS`. Its exit codes and run directory's schema are unchanged, and
+v0.11.0, and adds `DOCPROC_OUTPUT_WRITES`. Its exit codes and run directory's schema are unchanged, and
 every existing variable keeps its meaning and its default.
 
 ### Added
 
-- `DOCPROC_PUTS`, the most content puts in flight per dispatch (`dispatch.Config.Puts`), at
-  least 1, so zero is refused; unset or empty, it is 1, the bound `docproc run` held before.
+- `DOCPROC_OUTPUT_WRITES`, the most outputs one part writes to the content store at once
+  (`dispatch.Config.Puts`), at least 1, so zero is refused; unset or empty, it is 1, the bound
+  `docproc run` held before.
 
 ### Changed
 
@@ -29,7 +30,7 @@ every existing variable keeps its meaning and its default.
   `settings.Run`, the bounds it passes `stages.Build` and `dispatch.New`. Each variable keeps its
   meaning, its format, and its default, and `DOCPROC_CONCURRENCY` and `DOCPROC_PDF_DPI` still read
   zero as their default. A refused value still fails `docproc run` before any tool is looked up,
-  and its message names the variable, such as `bounds: DOCPROC_PUTS: 0 is below 1`.
+  and its message names the variable, such as `bounds: DOCPROC_OUTPUT_WRITES: 0 is below 1`.
 - soffice runs in `gotenberg/gotenberg:9.10.3-libreoffice`, from 9.10.2-libreoffice, pinned by
   its multi-arch index digest.
 - The module requires go-core v0.14.0, from v0.12.0; nothing `docproc run` does changes with it.

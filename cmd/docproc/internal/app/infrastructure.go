@@ -52,7 +52,7 @@ func newBounds(*graph.Scope) (settings.Run, error) {
 		MagickMap:      new(int64(2 * gib)),
 		MagickDisk:     new(int64(8 * gib)),
 		AudioLimit:     new(30 * time.Second),
-		Puts:           new(1),
+		OutputWrites:   new(1),
 	}
 
 	errs := []error{
@@ -76,7 +76,7 @@ func newBounds(*graph.Scope) (settings.Run, error) {
 		readEnv(&s.MagickMap, "magick_map", parseCount[int64]),
 		readEnv(&s.MagickDisk, "magick_disk", parseCount[int64]),
 		readEnv(&s.AudioLimit, "audio_limit", parseDuration),
-		readEnv(&s.Puts, "puts", parseCount[int]),
+		readEnv(&s.OutputWrites, "output_writes", parseCount[int]),
 	}
 	run, err := s.Assemble()
 	return run, errors.Join(append(errs, variables(err)...)...)

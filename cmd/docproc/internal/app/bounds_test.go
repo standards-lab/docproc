@@ -49,7 +49,7 @@ var boundVars = []string{
 	"DOCPROC_MAGICK_MAP",
 	"DOCPROC_MAGICK_DISK",
 	"DOCPROC_AUDIO_LIMIT",
-	"DOCPROC_PUTS",
+	"DOCPROC_OUTPUT_WRITES",
 }
 
 func startingBounds() settings.Run {
@@ -65,9 +65,9 @@ func startingBounds() settings.Run {
 			Magick:      picture.Limits{Area: 256_000_000, Memory: 1 * gib, Map: 2 * gib, Disk: 8 * gib},
 			Audio:       audio.Request{Limit: 30 * time.Second},
 		},
-		Limits:  dispatch.Limits{Parts: 100_000, Bytes: 32 * gib, Depth: 16},
-		Release: 10 * time.Second,
-		Puts:    1,
+		Limits:       dispatch.Limits{Parts: 100_000, Bytes: 32 * gib, Depth: 16},
+		Release:      10 * time.Second,
+		OutputWrites: 1,
 	}
 }
 
@@ -159,7 +159,7 @@ func TestBounds_EachVariableOverridesItsBound(t *testing.T) {
 	}
 }
 
-func TestBounds_PutsOverride(t *testing.T) {
+func TestBounds_OutputWritesOverride(t *testing.T) {
 	for _, tc := range []struct {
 		value string
 		want  int
@@ -167,9 +167,9 @@ func TestBounds_PutsOverride(t *testing.T) {
 		{"", 1},
 		{"4", 4},
 	} {
-		t.Run("DOCPROC_PUTS="+tc.value, func(t *testing.T) {
+		t.Run("DOCPROC_OUTPUT_WRITES="+tc.value, func(t *testing.T) {
 			clearBounds(t)
-			t.Setenv("DOCPROC_PUTS", tc.value)
+			t.Setenv("DOCPROC_OUTPUT_WRITES", tc.value)
 
 			got, err := buildBounds(t)
 
@@ -177,7 +177,7 @@ func TestBounds_PutsOverride(t *testing.T) {
 				t.Fatalf("Build: %v", err)
 			}
 			want := startingBounds()
-			want.Puts = tc.want
+			want.OutputWrites = tc.want
 			if !reflect.DeepEqual(got, want) {
 				t.Errorf("bounds = %+v\nwant %+v", got, want)
 			}
@@ -185,15 +185,15 @@ func TestBounds_PutsOverride(t *testing.T) {
 	}
 }
 
-func TestBounds_PutsRefused(t *testing.T) {
+func TestBounds_OutputWritesRefused(t *testing.T) {
 	for _, tc := range []struct{ value, want string }{
-		{"0", "bounds: DOCPROC_PUTS: 0 is below 1"},
-		{"-2", "bounds: DOCPROC_PUTS: -2 is below 1"},
-		{"x", `bounds: DOCPROC_PUTS: "x" is not a whole number`},
+		{"0", "bounds: DOCPROC_OUTPUT_WRITES: 0 is below 1"},
+		{"-2", "bounds: DOCPROC_OUTPUT_WRITES: -2 is below 1"},
+		{"x", `bounds: DOCPROC_OUTPUT_WRITES: "x" is not a whole number`},
 	} {
 		t.Run(tc.value, func(t *testing.T) {
 			clearBounds(t)
-			t.Setenv("DOCPROC_PUTS", tc.value)
+			t.Setenv("DOCPROC_OUTPUT_WRITES", tc.value)
 
 			_, err := buildBounds(t)
 
@@ -244,12 +244,12 @@ func TestBounds_BombRuleMessage(t *testing.T) {
 
 func TestBounds_ParseAndRangeRefusalsJoined(t *testing.T) {
 	clearBounds(t)
-	t.Setenv("DOCPROC_PUTS", "many")
+	t.Setenv("DOCPROC_OUTPUT_WRITES", "many")
 	t.Setenv("DOCPROC_UNIT_TIMEOUT", "-1s")
 
 	_, err := buildBounds(t)
 
-	want := "bounds: DOCPROC_PUTS: \"many\" is not a whole number\nDOCPROC_UNIT_TIMEOUT: -1s is below zero"
+	want := "bounds: DOCPROC_OUTPUT_WRITES: \"many\" is not a whole number\nDOCPROC_UNIT_TIMEOUT: -1s is below zero"
 	if err == nil || err.Error() != want {
 		t.Errorf("Build: %v, want %q", err, want)
 	}
@@ -477,20 +477,20 @@ func TestRun_VersionReadsNoBound(t *testing.T) {
 	}
 }
 
-func TestRun_PutsRefusedBeforeLookup(t *testing.T) {
+func TestRun_OutputWritesRefusedBeforeLookup(t *testing.T) {
 	in := write(t, t.TempDir(), "hello.txt", helloText)
 	out := filepath.Join(t.TempDir(), "out")
 	lookup, looked := probes(apptest.NoTools)
 
 	r := runCmd(t, context.Background(), func(a *app.App) {
-		t.Setenv("DOCPROC_PUTS", "0")
+		t.Setenv("DOCPROC_OUTPUT_WRITES", "0")
 		apptest.Tools(a, lookup)
 	}, in, "--out", out)
 
 	if r.code != process.ExitFailure {
 		t.Errorf("code = %d, want %d", r.code, process.ExitFailure)
 	}
-	if want := "docproc run: bounds: DOCPROC_PUTS: 0 is below 1"; !strings.HasPrefix(r.stderr, want) {
+	if want := "docproc run: bounds: DOCPROC_OUTPUT_WRITES: 0 is below 1"; !strings.HasPrefix(r.stderr, want) {
 		t.Errorf("stderr = %q, want it to start with %q", r.stderr, want)
 	}
 	if log := looked.Log(); len(log) != 0 {

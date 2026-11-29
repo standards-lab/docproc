@@ -81,7 +81,7 @@ func TestAssembledDispatch(t *testing.T) {
 		"under max_bytes": {len(text), dispatch.Prepared},
 		"past max_bytes":  {len(text) - 1, dispatch.Limited},
 	} {
-		run := assemble(t, map[string]any{"tool_memory": tooltest.Memory, "max_bytes": tc.maxBytes, "puts": 2})
+		run := assemble(t, map[string]any{"tool_memory": tooltest.Memory, "max_bytes": tc.maxBytes, "output_writes": 2})
 		set := build(t, run)
 		d, err := dispatch.New(dispatch.Config{
 			Stages:  set.Stages,
@@ -91,7 +91,7 @@ func TestAssembledDispatch(t *testing.T) {
 			Inspect: set.Inspect,
 			Limits:  run.Limits,
 			Release: run.Release,
-			Puts:    run.Puts,
+			Puts:    run.OutputWrites,
 		})
 		if err != nil {
 			t.Fatal(err)

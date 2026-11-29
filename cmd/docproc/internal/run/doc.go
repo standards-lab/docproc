@@ -14,8 +14,8 @@
 //
 // The run's manifest names its docproc build, its workers, its path arguments, how many inputs they
 // named, the tools the stage builder tried, and the stage table. Each output's content is in the
-// run directory's content store, put there by the dispatcher, its bounds' Puts at a time per
-// dispatch, and a part the index has seen replays its log, its children's included, through the
+// run directory's content store, written there by the dispatcher, its bounds' OutputWrites at once
+// per part, and a part the index has seen replays its log, its children's included, through the
 // dispatcher, so every line is this run's own. An input's own part line, its last, carries its
 // file's metadata, through os.Stat and statx's birth time where the kernel gives one, and its type
 // as net/http.DetectContentType sniffs it, and its time, from its first event to its last, both

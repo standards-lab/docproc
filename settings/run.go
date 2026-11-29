@@ -13,8 +13,8 @@ import (
 )
 
 // Run is a run's settings in the shapes the library takes them, so a host hands them on as they
-// are: Stages to stages.Build, and Limits, Release, and Puts to dispatch.New's Config, with the
-// stages.Set's Inspect as its Inspect.
+// are: Stages to stages.Build, and Limits, Release, and OutputWrites, as Puts, to dispatch.New's
+// Config, with the stages.Set's Inspect as its Inspect.
 type Run struct {
 	// Stages carry the run bounds, the inspection options, the concurrency, and the PDF, video,
 	// ImageMagick, and audio bounds. Every option no key covers is the zero value, the host's to
@@ -26,14 +26,15 @@ type Run struct {
 	// Release bounds a claim's release once a dispatch's context has ended:
 	// dispatch.Config.Release.
 	Release time.Duration
-	// Puts is the most content puts in flight per dispatch: dispatch.Config.Puts.
-	Puts int
+	// OutputWrites is the most outputs one part writes to the content store at once:
+	// dispatch.Config.Puts.
+	OutputWrites int
 }
 
 // Assemble validates s, as Validate does, and returns its Run, each optional key left unset at
 // its default: PDFDPI at document.DefaultDPI, AudioLimit at audio.DefaultWindowLimit, and
-// Concurrency and Puts at 1. Settings Validate refuses are refused with its error, which wraps
-// ErrRequest.
+// Concurrency and OutputWrites at 1. Settings Validate refuses are refused with its error, which
+// wraps ErrRequest.
 func (s Settings) Assemble() (Run, error) {
 	if err := s.Validate(); err != nil {
 		return Run{}, err
@@ -68,8 +69,8 @@ func (s Settings) Assemble() (Run, error) {
 			Bytes: *s.MaxBytes,
 			Depth: *s.MaxDepth,
 		},
-		Release: *s.ClaimRelease,
-		Puts:    or(s.Puts, 1),
+		Release:      *s.ClaimRelease,
+		OutputWrites: or(s.OutputWrites, 1),
 	}, nil
 }
 

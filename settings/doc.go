@@ -1,8 +1,8 @@
 // Package settings holds a run's settings as one flat JSON object, on the standard library and
 // this module's own packages alone: the run bounds a host passes stages.Build in its Options,
-// the dispatch.Limits and the release and puts bounds it passes dispatch.New in its Config, and
-// the PDF, video, ImageMagick, and audio bounds of the stages' requests. Each key is named for
-// the DOCPROC_ variable cmd/docproc reads it from, without the prefix and in snake case.
+// the dispatch.Limits and the release and output-writes bounds it passes dispatch.New in its
+// Config, and the PDF, video, ImageMagick, and audio bounds of the stages' requests. Each key is
+// named for the DOCPROC_ variable cmd/docproc reads it from, without the prefix and in snake case.
 //
 // [Decode] reads the settings from JSON and validates them in one step; [Settings.Validate]
 // validates settings a Go caller built, each unset key nil, set with new, such as new(int64(0)).
@@ -30,7 +30,7 @@
 //	magick_map       whole bytes            picture.Limits.Map                   yes
 //	magick_disk      whole bytes            picture.Limits.Disk                  yes
 //	audio_limit      duration, over 4s      audio.Request.Limit                  no, audio.DefaultWindowLimit
-//	puts             whole number, from 1   dispatch.Config.Puts                 no, 1
+//	output_writes    whole number, from 1   dispatch.Config.Puts                 no, 1
 //
 // A duration is a Go duration string, such as "90s" or "10m", as time.ParseDuration reads it; a
 // number in its place is refused. Every value is zero or more, and bomb_ratio and bomb_size are
@@ -43,8 +43,8 @@
 // [Settings.Assemble] validates the settings and assembles them into a [Run], in the shapes the
 // library takes them: the stages.Options a host passes stages.Build, each field the table names
 // set and every other option the zero value, the host's own, such as Exclude and Env; and the
-// dispatch.Limits, Release, and Puts it passes dispatch.New in its Config. An optional key left
-// unset assembles to its default.
+// dispatch.Limits, Release, and OutputWrites, as Puts, it passes dispatch.New in its Config. An
+// optional key left unset assembles to its default.
 //
 // Its exported identifiers:
 //

@@ -86,4 +86,4 @@ shutdown.
 | `DOCPROC_MAGICK_MAP` | The most bytes of the pixel cache that may be memory-mapped (`-limit map`) | 2 GiB |
 | `DOCPROC_MAGICK_DISK` | The most bytes of the pixel cache that may be on disk (`-limit disk`) | 8 GiB |
 | `DOCPROC_AUDIO_LIMIT` | The longest audio window, its overlaps included (`Options.Audio.Limit`); a host sets it to its model's request size, the longest audio one request takes. A source no longer than it is one window. It must be over 4s, twice the 2 s overlap between windows, so zero is refused | 30s |
-| `DOCPROC_PUTS` | The most content puts in flight per dispatch (`dispatch.Config.Puts`); each put copies to the local disk, which the workers' dispatches already keep busy. It must be at least 1, so zero is refused | 1 |
+| `DOCPROC_OUTPUT_WRITES` | The most outputs one part writes to the content store at once (`dispatch.Config.Puts`); each write copies to the local disk, which the workers' dispatches already keep busy. It must be at least 1, so zero is refused | 1 |

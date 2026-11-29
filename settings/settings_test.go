@@ -37,7 +37,7 @@ func full() map[string]any {
 		"magick_map":      2 << 30,
 		"magick_disk":     8 << 30,
 		"audio_limit":     "30s",
-		"puts":            1,
+		"output_writes":   1,
 	}
 }
 
@@ -84,7 +84,7 @@ func TestDecodeFull(t *testing.T) {
 		MagickMap:      new(int64(2 << 30)),
 		MagickDisk:     new(int64(8 << 30)),
 		AudioLimit:     new(30 * time.Second),
-		Puts:           new(1),
+		OutputWrites:   new(1),
 	}
 	if !reflect.DeepEqual(s, want) {
 		t.Errorf("Decode = %+v, want %+v", s, want)
@@ -107,8 +107,8 @@ func TestDecodeAccepts(t *testing.T) {
 		"pdf_dpi unset":            {"pdf_dpi": unset{}},
 		"audio_limit unset":        {"audio_limit": unset{}},
 		"concurrency unset":        {"concurrency": unset{}},
-		"puts unset":               {"puts": unset{}},
-		"every optional key null":  {"pdf_dpi": nil, "audio_limit": nil, "concurrency": nil, "puts": nil},
+		"output_writes unset":      {"output_writes": unset{}},
+		"every optional key null":  {"pdf_dpi": nil, "audio_limit": nil, "concurrency": nil, "output_writes": nil},
 		"audio_limit just over 4s": {"audio_limit": "4001ms"},
 	} {
 		s, err := settings.Decode(encode(t, edits))
@@ -172,7 +172,7 @@ func TestDecodeRefusesValues(t *testing.T) {
 		"bomb_size alone zero":      {map[string]any{"bomb_size": 0}, []string{"bomb_ratio and bomb_size"}},
 		"pdf_dpi zero":              {map[string]any{"pdf_dpi": 0}, []string{"pdf_dpi", "below 1"}},
 		"concurrency zero":          {map[string]any{"concurrency": 0}, []string{"concurrency", "below 1"}},
-		"puts zero":                 {map[string]any{"puts": 0}, []string{"puts", "below 1"}},
+		"output_writes zero":        {map[string]any{"output_writes": 0}, []string{"output_writes", "below 1"}},
 		"audio_limit zero":          {map[string]any{"audio_limit": "0s"}, []string{"audio_limit", "4s"}},
 		"audio_limit 4s":            {map[string]any{"audio_limit": "4s"}, []string{"audio_limit", "4s"}},
 		"audio_limit below zero":    {map[string]any{"audio_limit": "-30s"}, []string{"audio_limit"}},
@@ -246,7 +246,7 @@ func TestKeyError(t *testing.T) {
 		reason string
 	}{
 		"a value below zero":     {map[string]any{"max_bytes": -1}, []string{"max_bytes"}, "-1 is below zero"},
-		"a value below 1":        {map[string]any{"puts": 0}, []string{"puts"}, "0 is below 1"},
+		"a value below 1":        {map[string]any{"output_writes": 0}, []string{"output_writes"}, "0 is below 1"},
 		"the bomb rule half off": {map[string]any{"bomb_size": 0}, []string{"bomb_ratio", "bomb_size"}, "set both above zero, or both to zero for no bomb rule"},
 		"a wrong JSON type":      {map[string]any{"pdf_text": "true"}, []string{"pdf_text"}, "a JSON string isn't a boolean"},
 		"an unparsable duration": {map[string]any{"unit_timeout": "soon"}, []string{"unit_timeout"}, `"soon" isn't a duration, such as "90s" or "10m"`},
