@@ -13,6 +13,9 @@ output contract: a change to them is a change here. This changelog covers docpro
 
 - The crate graph takes htmd 0.7.0 in place of 0.6.1. Its new converter options are opt-in, and the
   output is unchanged.
+- The crate graph locks mail-parser 1.0.3, a patch release, in place of 1.0.2. Its fixes are to
+  ISO-2022-JP text with two escape sequences in a row and to its own HTML-to-text conversion, which
+  docproc-mail doesn't use; the output is unchanged.
 
 ## [v0.2.0] - 2026-11-25
 

@@ -10,6 +10,11 @@ each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+### Changed
+
+- The module's unit tests and integration suite sit in its `test/` directory as an external test
+  package. No exported API changes.
+
 ## [v0.1.9] - 2026-11-28
 
 This release requires the docproc base module at v0.11.0. Its exported API is unchanged.

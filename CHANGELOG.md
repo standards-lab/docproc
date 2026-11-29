@@ -9,6 +9,30 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- Each package's unit tests sit in its `test/` directory as an external test package
+  (`<pkg>/test/*_test.go`), the helper packages `dispatch/dispatchtest`, `internal/tooltest`, and
+  `internal/goldentest` included, with each package's fixtures in `<pkg>/test/testdata/`. A test
+  reading another package's fixtures names them through `internal/tooltest.Testdata`, which fails
+  the test on a missing fixture, and the helpers the stages tests share are in the internal package
+  `stages/internal/stagestest`. No exported API changes.
+- The stage adapters and the failure classification sit in the internal package
+  `stages/internal/adapter`, from which `stages.Build` wires the stages. `stages` declares the same
+  identifiers as before. No exported API changes.
+- `internal/cli` no longer has its own unexported media-name writer, which nothing used: the Rust
+  envelope owns the writer.
+- The repository's check runs as step scripts in `scripts/check/` (`go.sh`, `sqlint.sh`,
+  `tools.sh`, `lints.sh`), which `mise run check` runs in turn; CI's go and lints jobs run the
+  scripts themselves.
+- Agent tasks live in the agent area, `.agent/mise-tasks/`, which only the `agent` profile
+  (`mise.agent.toml`, under `MISE_ENV=agent`) loads: one task per check step, plus `test`, `vet`,
+  and `lint`, which replace the inline `check:go` and `lint` tasks. A person's tasks are `check`,
+  `currency`, `upgrade`, `build`, `fmt`, `tidy`, and the integration tasks.
+- `build` builds the docproc command into the git-ignored `bin/`; `fmt` formats every Go source
+  file, and `tidy` runs `go mod tidy` in every Go module.
+- The repository's multi-line tasks are file tasks in `mise-tasks/`, under the same names.
+
 ## [v0.11.0] - 2026-11-28
 
 This release adds the package `settings`, which holds a run's settings as one flat JSON object, so
