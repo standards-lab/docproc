@@ -56,17 +56,20 @@ func checkDensity(density int) (int, error) {
 	return cmp.Or(density, DefaultDensity), nil
 }
 
-// Config is what a Converter is built over: the Tools the caller built, both required, and
+// Config is what a Converter is built over: the Tools the caller built, each required, and
 // magick's limits.
 type Config struct {
-	// Magick is ImageMagick's magick, typically built from MagickSpec. It converts TIFF, SVG,
-	// HEIC, WebP, and AVIF to PNG and trims an EMF's or WMF's rendered page to its picture. It is
+	// Magick is ImageMagick's magick, typically built from MagickSpec. It converts TIFF, HEIC,
+	// WebP, and AVIF to PNG and trims an EMF's or WMF's rendered page to its picture. It is
 	// required.
 	Magick *tool.Tool
 	// LibreOffice is LibreOffice's soffice, typically built from LibreOfficeSpec through the
 	// container runner in LibreOfficeImage. It renders EMF and WMF to PNG, with Magick, and runs
 	// every RunLibreOffice. It is required.
 	LibreOffice *tool.Tool
+	// RsvgConvert is librsvg's rsvg-convert, typically built from RsvgConvertSpec. It renders SVG
+	// to PNG. It is required.
+	RsvgConvert *tool.Tool
 	// Limits are the -limit options every magick run carries; the zero value passes none.
 	Limits Limits
 }
@@ -76,14 +79,16 @@ type Config struct {
 type Converter struct {
 	magick      *tool.Tool
 	libreoffice *tool.Tool
+	rsvg        *tool.Tool
 	limits      []string
 	readers     map[route.Kind]bool
 }
 
-// NewConverter builds a Converter over cfg's Tools. A nil Magick or LibreOffice is the caller's
-// mistake, and panics naming the field; a negative limit is an error matching ErrRequest. It
-// refuses a Magick older than MagickMinimum and a LibreOffice older than LibreOfficeMinimum,
-// whatever minimum the Tool's own Spec declared, with a *tool.VersionError wrapping
+// NewConverter builds a Converter over cfg's Tools. A nil Magick, LibreOffice, or RsvgConvert is
+// the caller's mistake, and panics naming the field; a negative limit is an error matching
+// ErrRequest. It refuses a Magick older than MagickMinimum, a LibreOffice older than
+// LibreOfficeMinimum, and an RsvgConvert older than RsvgConvertMinimum, whatever minimum the
+// Tool's own Spec declared, with a *tool.VersionError wrapping
 // tool.ErrTooOld. It runs magick's format listing, magick -list format, once, under ctx, with
 // cfg's limits, and keeps which of HEIC, WebP, and AVIF it reads: a kind it doesn't read is
 // refused with ErrNoReader. A listing that fails is an error, and no Converter is built.
@@ -93,6 +98,9 @@ func NewConverter(ctx context.Context, cfg Config) (*Converter, error) {
 	}
 	if cfg.LibreOffice == nil {
 		panic("picture: Config.LibreOffice is nil")
+	}
+	if cfg.RsvgConvert == nil {
+		panic("picture: Config.RsvgConvert is nil")
 	}
 	limits, err := cfg.Limits.args()
 	if err != nil {
@@ -104,11 +112,14 @@ func NewConverter(ctx context.Context, cfg Config) (*Converter, error) {
 	if err := cfg.LibreOffice.AtLeast(LibreOfficeMinimum); err != nil {
 		return nil, err
 	}
+	if err := cfg.RsvgConvert.AtLeast(RsvgConvertMinimum); err != nil {
+		return nil, err
+	}
 	readers, err := listReaders(ctx, cfg.Magick, limits)
 	if err != nil {
 		return nil, err
 	}
-	return &Converter{magick: cfg.Magick, libreoffice: cfg.LibreOffice, limits: limits, readers: readers}, nil
+	return &Converter{magick: cfg.Magick, libreoffice: cfg.LibreOffice, rsvg: cfg.RsvgConvert, limits: limits, readers: readers}, nil
 }
 
 // Request is one picture's conversion to PNG, such as a standalone picture's.
@@ -166,10 +177,9 @@ func checkStem(stem string) error {
 // req.Stem, "-page", the page's number from 1, and .png; any other kind to the one PNG named by
 // req.Stem and .png, through ConvertBatch, as a batch of one: an EMF or WMF rendered at
 // req.MetafileScale through soffice and trimmed to its picture through magick; an SVG rendered at
-// req.Density through magick's librsvg and flattened onto white; a HEIC's primary image, or a
-// WebP's or AVIF's first frame, through magick, turned upright by its stored orientation. It
-// returns the PNGs' absolute paths in req.Dir, in page order, replacing an earlier conversion's of
-// the same names. Every PNG is written without the time of the run, as every conversion is, so a
+// req.Density through rsvg-convert onto white; a HEIC's primary image, or a WebP's or AVIF's first
+// frame, through magick, turned upright by its stored orientation. It returns the PNGs' absolute
+// paths in req.Dir, in page order, replacing an earlier conversion's of the same names. Every PNG is written without the time of the run, as every conversion is, so a
 // picture converted twice is the same bytes.
 //
 // A kind the package doesn't convert, a stem that isn't one, an empty req.Dir, a MetafileScale
@@ -260,11 +270,12 @@ type Picture struct {
 // picture-* directory in b.Dir, which holds nothing else, so an SVG's relative references find
 // nothing, and its converter reads the copy; a metafile's copy is RunLibreOffice's, in its own
 // directory. A TIFF's first image is converted through magick, read as TIFF whatever its content,
-// one run each. An SVG is rendered through magick's librsvg coder at b.Density and flattened onto
-// white, one run each; librsvg runs no script and fetches nothing
-// over a network, and reads no file the SVG names outside its directory, which holds the copy
-// alone. A HEIC's primary image, or a WebP's or AVIF's first frame, is converted through magick,
-// read through the coder its kind names whatever its content and turned upright by its stored
+// one run each. An SVG is rendered through rsvg-convert, librsvg's own command, at b.Density onto
+// white, one run each, working in the picture-* directory, so whatever it writes under its HOME,
+// such as fontconfig's cache, is removed with it; librsvg runs no script and fetches nothing over
+// a network, and reads no file the SVG names outside its directory, which holds the copy alone. A
+// HEIC's primary image, or a WebP's or AVIF's first frame, is converted through magick, read
+// through the coder its kind names whatever its content and turned upright by its stored
 // orientation, one run each. Every EMF and WMF is rendered in one RunLibreOffice run, whose profile gives
 // LibreOffice a British English locale, so Draw places each on an A4 page at b.MetafileScale times
 // 96 dpi, and each page is trimmed to its picture through magick, one run each. Each writes PNG, so
@@ -273,14 +284,13 @@ type Picture struct {
 // so no PNG is written in part. The picture-* directory is removed when ConvertBatch returns,
 // however it ends.
 //
-// Every magick run carries the Converter's limits. A picture of no converted kind, a PNG stem that
-// isn't a plain name, two pictures that share a PNG stem, an empty b.Dir, a MetafileScale
-// CheckMetafileScale refuses, and a negative Density are each an error matching ErrRequest before
-// anything runs, and a HEIC, WebP, or AVIF whose reader magick lacks one matching ErrNoReader. A
-// conversion
-// that fails, or writes no PNG, is an error naming the picture by its copy's name, with the
-// converter's message, and the PNGs the batch wrote are removed. When ctx ends a run, the error
-// matches ctx's, as every Tool run's does.
+// Every magick run carries the Converter's limits; an rsvg-convert run takes none. A picture of no
+// converted kind, a PNG stem that isn't a plain name, two pictures that share a PNG stem, an empty
+// b.Dir, a MetafileScale CheckMetafileScale refuses, and a negative Density are each an error
+// matching ErrRequest before anything runs, and a HEIC, WebP, or AVIF whose reader magick lacks one
+// matching ErrNoReader. A conversion that fails, or writes no PNG, is an error naming the picture by
+// its copy's name, with the converter's message, and the PNGs the batch wrote are removed. When ctx
+// ends a run, the error matches ctx's, as every Tool run's does.
 func (c *Converter) ConvertBatch(ctx context.Context, b Batch) error {
 	scale, err := CheckMetafileScale(b.MetafileScale)
 	if err != nil {
@@ -362,14 +372,7 @@ func (c *Converter) convertBatch(ctx context.Context, dir, work string, scale, d
 		if err != nil {
 			return err
 		}
-		args := tiffArgs(s)
-		switch {
-		case p.Kind == route.SVG:
-			args = svgArgs(s, density)
-		case raster(p.Kind):
-			args = rasterArgs(s)
-		}
-		if err := c.runMagick(ctx, dir, s.name, args, s.png); err != nil {
+		if err := c.convertOne(ctx, dir, work, s, density); err != nil {
 			return err
 		}
 		if err := place(s, written); err != nil {
@@ -380,6 +383,16 @@ func (c *Converter) convertBatch(ctx context.Context, dir, work string, scale, d
 		return nil
 	}
 	return c.metafilesToPNG(ctx, dir, scale, metafiles, written)
+}
+
+func (c *Converter) convertOne(ctx context.Context, dir, work string, s staged, density int) error {
+	switch {
+	case s.Kind == route.SVG:
+		return c.run(ctx, c.rsvg, "rsvg-convert", work, s.name, svgArgs(s, density), s.png)
+	case raster(s.Kind):
+		return c.runMagick(ctx, dir, s.name, rasterArgs(s), s.png)
+	}
+	return c.runMagick(ctx, dir, s.name, tiffArgs(s), s.png)
 }
 
 func ownDir(work string, i int, p Picture) (staged, error) {
@@ -418,18 +431,24 @@ func tiffArgs(s staged) []string {
 	return slices.Concat([]string{"tiff:" + s.copied + "[0]"}, reproducible, []string{"png:" + s.png})
 }
 
+// See docs/api.md, "Running the tools".
 func svgArgs(s staged, density int) []string {
-	return slices.Concat(
-		[]string{"-density", strconv.Itoa(density), "-background", "white", "rsvg:" + s.copied, "-alpha", "remove", "-alpha", "off"},
-		reproducible, []string{"png:" + s.png})
+	zoom := strconv.FormatFloat(float64(density)/cssDPI, 'f', -1, 64)
+	return []string{"--zoom=" + zoom, "--background-color=white", "--format=png", "--output=" + s.png, s.copied}
 }
 
-const magickOutputLimit = 64 << 10
+const cssDPI = 96
+
+const outputLimit = 64 << 10
 
 func (c *Converter) runMagick(ctx context.Context, dir, name string, args []string, png string) error {
-	out := &cli.LimitedBuffer{Limit: magickOutputLimit}
-	err := c.magick.Run(ctx, tool.Invocation{
-		Args:   slices.Concat(c.limits, args),
+	return c.run(ctx, c.magick, "magick", dir, name, slices.Concat(c.limits, args), png)
+}
+
+func (c *Converter) run(ctx context.Context, t *tool.Tool, program, dir, name string, args []string, png string) error {
+	out := &cli.LimitedBuffer{Limit: outputLimit}
+	err := t.Run(ctx, tool.Invocation{
+		Args:   args,
 		Dir:    dir,
 		Stdout: out,
 		Stderr: out,
@@ -438,7 +457,7 @@ func (c *Converter) runMagick(ctx context.Context, dir, name string, args []stri
 		err = checkPNG(png)
 	}
 	if err != nil {
-		err = fmt.Errorf("picture: magick: %s: %w", name, err)
+		err = fmt.Errorf("picture: %s: %s: %w", program, name, err)
 		if msg := firstLine(out.String()); msg != "" {
 			err = fmt.Errorf("%w: %s", err, msg)
 		}

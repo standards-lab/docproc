@@ -22,8 +22,8 @@ const adapterVersion = "7"
 func Needs() map[route.Route][]string {
 	return map[route.Route][]string{
 		route.Document:        {"gs", "qpdf", "pdfdetach", "pdftotext", "pdfinfo"},
-		route.Office:          {"docproc-ooxml", "soffice", "magick"},
-		route.VisionConverted: {"magick", "soffice"},
+		route.Office:          {"docproc-ooxml", "soffice", "magick", "rsvg-convert"},
+		route.VisionConverted: {"magick", "soffice", "rsvg-convert"},
 		route.Vision:          {"magick"},
 		route.Nested:          {"docproc-mail"},
 		route.OneNote:         {"docproc-onenote"},

@@ -25,6 +25,7 @@ import (
 type settings struct {
 	MagickVersion  string  `json:"magick_version"`
 	SofficeVersion string  `json:"soffice_version"`
+	RsvgVersion    string  `json:"rsvg_version"`
 	Log            string  `json:"log"`
 	Fail           string  `json:"fail,omitzero"`
 	Raw            bool    `json:"raw,omitzero"`
@@ -55,8 +56,9 @@ const pngSignature = "\x89PNG\r\n\x1a\n"
 
 func TestMain(m *testing.M) {
 	tooltest.Main(m, map[string]tooltest.Program{
-		"magick":  withSettings(magickStandin),
-		"soffice": withSettings(sofficeStandin),
+		"magick":       withSettings(magickStandin),
+		"soffice":      withSettings(sofficeStandin),
+		"rsvg-convert": withSettings(rsvgStandin),
 	})
 }
 
@@ -254,6 +256,45 @@ func sofficeStandin(s settings, args []string) int {
 	return 0
 }
 
+func rsvgStandin(s settings, args []string) int {
+	if len(args) == 1 && args[0] == "--version" {
+		fmt.Printf("rsvg-convert version %s\n", s.RsvgVersion)
+		return 0
+	}
+	var output string
+	for _, a := range args {
+		if path, ok := strings.CutPrefix(a, "--output="); ok {
+			output = path
+		}
+	}
+	if len(args) == 0 || output == "" {
+		fmt.Fprintln(os.Stderr, "stand-in: want an output and an input")
+		return 2
+	}
+	input, err := os.ReadFile(args[len(args)-1])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if err := appendLog(s.Log, "rsvg-convert", args, string(input), ""); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if s.Fail != "" {
+		fmt.Fprint(os.Stderr, s.Fail)
+		return 1
+	}
+	out := convertedPrefix + string(input)
+	if !s.Raw {
+		out = pngSignature + out
+	}
+	if err := os.WriteFile(output, []byte(out), 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	return 0
+}
+
 type standinRun struct {
 	Program  string   `json:"program"`
 	Dir      string   `json:"dir"`
@@ -283,12 +324,13 @@ type standins struct {
 	t        *testing.T
 	magick   string
 	soffice  string
+	rsvg     string
 	settings settings
 }
 
 func newStandins(t *testing.T, magickVersion string, opts ...func(*settings)) *standins {
 	t.Helper()
-	s := settings{MagickVersion: magickVersion, SofficeVersion: "26.8.1.1", Log: filepath.Join(t.TempDir(), "runs.jsonl")}
+	s := settings{MagickVersion: magickVersion, SofficeVersion: "26.8.1.1", RsvgVersion: "2.60.0", Log: filepath.Join(t.TempDir(), "runs.jsonl")}
 	for _, opt := range opts {
 		opt(&s)
 	}
@@ -297,6 +339,7 @@ func newStandins(t *testing.T, magickVersion string, opts ...func(*settings)) *s
 		t:        t,
 		magick:   tooltest.Link(t, dir, "magick", s),
 		soffice:  tooltest.Link(t, dir, "soffice", s),
+		rsvg:     tooltest.Link(t, dir, "rsvg-convert", s),
 		settings: s,
 	}
 }
@@ -306,6 +349,7 @@ func (st *standins) set(f func(*settings)) {
 	f(&st.settings)
 	tooltest.Set(st.t, st.magick, st.settings)
 	tooltest.Set(st.t, st.soffice, st.settings)
+	tooltest.Set(st.t, st.rsvg, st.settings)
 }
 
 func (st *standins) tool(spec tool.Spec) (*tool.Tool, error) {
@@ -314,6 +358,8 @@ func (st *standins) tool(spec tool.Spec) (*tool.Tool, error) {
 		spec.Program = st.magick
 	case "soffice":
 		spec.Program = st.soffice
+	case "rsvg-convert":
+		spec.Program = st.rsvg
 	}
 	return tool.NewExec(st.t.Context(), spec)
 }
@@ -370,6 +416,7 @@ func standinConverter(t *testing.T, limits picture.Limits, opts ...func(*setting
 	c, err := picture.NewConverter(t.Context(), picture.Config{
 		Magick:      st.mustTool(picture.MagickSpec()),
 		LibreOffice: st.mustTool(picture.LibreOfficeSpec()),
+		RsvgConvert: st.mustTool(picture.RsvgConvertSpec()),
 		Limits:      limits,
 	})
 	if err != nil {

@@ -336,7 +336,7 @@ How `office` converts through LibreOffice, and why:
   `.tif` and `.tiff` of one stem are each swapped whole, and a swapped-in name is never swapped
   again.
 
-How `picture` runs magick and soffice, and why:
+How `picture` runs magick, soffice, and rsvg-convert, and why:
 
 - An output stem is ASCII letters, digits, `.`, `-`, and `_`, beginning with a letter or digit, so
   magick reads no part of a name made from it as a format prefix, a frame suffix, or a pattern.
@@ -371,6 +371,18 @@ How `picture` runs magick and soffice, and why:
   picture at its own size at its center, so rendering the page at a scale renders the picture at
   that scale; a page of another shape than the pixel size would stretch it. `-trim` then crops to
   what differs from the corners' color and `+repage` drops the crop's offset, PNG in and out.
+- An SVG is rendered by librsvg's own command, rsvg-convert, never by magick: a magick built
+  without librsvg, as Debian 13's is, reads an SVG named `rsvg:` through its own MSVG renderer,
+  which follows an `<image href>` to a local file or a URL. librsvg runs no script, fetches no URL,
+  and loads only a file beside the SVG or below its directory, which holds the copy alone. The run
+  is `--zoom=<density/96> --background-color=white --format=png --output=<png> <copy>`: the zoom
+  scales the SVG's CSS pixels, a 96th of an inch, to the density, as magick's `-density` did, and
+  leaves its physical units true, a fractional size rounded up where magick rounded down; the
+  white background leaves no transparent pixel, and librsvg writes no time chunk, so the PNG is
+  the same bytes each time. It works in the batch's `picture-*` directory, its HOME under the exec
+  runner, so fontconfig's cache is removed with it and never lands in the caller's directory. `--unlimited` is never passed, so
+  librsvg's own bounds on the XML it parses hold; magick's limits don't apply, and the tool's memory
+  bound and timeout do.
 
 How `audio` and `media` run ffmpeg, and why:
 
@@ -792,7 +804,8 @@ type Options struct { // the zero value wires every route, with no bound
     Exclude     []route.Route
     Inspect     inspect.Options // validated once; the archive and document stages' bomb rule
     Timeout     time.Duration   // Spec.Timeout of the unit tools: gs, qpdf, pdfdetach,
-                                // pdftotext, pdfinfo, magick, soffice, docproc-ooxml, ffprobe
+                                // pdftotext, pdfinfo, magick, soffice, rsvg-convert,
+                                // docproc-ooxml, ffprobe
     Idle        time.Duration   // Spec.Idle of the stream tools: ffmpeg, docproc-mail,
                                 // docproc-onenote, 7zz
     Memory      int64           // tool.Spec.MemoryLimit for every Spec Build builds, but

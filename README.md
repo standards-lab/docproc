@@ -100,12 +100,19 @@ made fails before the tool starts.
 | `pdfinfo` | poppler-utils | 22.02 | document |
 | `magick` | ImageMagick | 7.1 | office, picture, vision |
 | `soffice` | LibreOffice | 24.2 | office, picture |
+| `rsvg-convert` | librsvg | 2.58 | office, picture |
 | `7zz` | 7-Zip | 26.06 | archive |
 | `ffmpeg`, `ffprobe` | FFmpeg | 9.0 | audio, video |
 
 7zz's minimum is its mise pin, 26.06: 25.00 fixes CVE-2025-53816 in RAR's decoder, 26.02 fixes
 CVE-2026-14266 in xz's, and 26.03 through 26.06 fix vulnerabilities they don't name. The text stage
 runs no tool.
+
+rsvg-convert renders every SVG; magick never does, since a magick built without librsvg, as
+Debian 13's is, renders through its own MSVG renderer, which follows an SVG's references to files
+and URLs. Its minimum, 2.58, is Ubuntu 24.04 LTS's, after 2.56.3 fixed CVE-2023-38633, a path
+traversal through an SVG's reference. The office stage runs no rsvg-convert, an Office document's
+SVGs being handed on as stored, but the picture package's Converter it shares requires one.
 
 `stages.Build` runs soffice inside `picture.LibreOfficeImage`, a digest-pinned image, through the
 container runner and the docker CLI, 20.10 or later, which it finds through the lookup as `docker`.

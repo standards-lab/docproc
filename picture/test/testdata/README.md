@@ -28,7 +28,8 @@ They are committed and never generated in the check; `TestFixtureSums` checks th
   background, 320x160 CSS pixels, so 500x250 at 150 dpi.
 - `ink.svg`: an ink-like drawing in the form spike-ai-pipeline-onenote writes a page's ink: a
   viewBox in ink units of 0.01 mm, a size in millimetres, no background, and each stroke an open
-  path with round caps and joins. Four strokes write "hi", 40x20 mm, so 236x118 at 150 dpi.
+  path with round caps and joins. Four strokes write "hi", 40x20 mm, so 237x119 at 150 dpi,
+  rsvg-convert rounding 236.2 up.
 - `script-bearing.svg`: the security fixture of the test corpus that was then at `~/docs`, copied
   byte for byte; its manifest marked it generated for the pool, its license status verified, and
   redistributable. It carries an `onload` handler, an inline `<script>`, and an `<image>` whose

@@ -12,12 +12,23 @@ tool under `tools/` keeps its own.
 ## [v0.12.0] - 2026-11-29
 
 This release lets `stages.Build` run soffice on the host, so a host without a docker socket has the
-office and picture routes. The option's zero value keeps soffice in `picture.LibreOfficeImage`, so
-a host that doesn't set it wires the same stages from the same tools. No stage identity changes,
-`dispatch.Version` stays "1", and the run directory's schema stays "2".
+office and picture routes, and renders SVG through librsvg's rsvg-convert in place of magick, so
+an SVG's references to files and URLs are never followed whatever magick was built with. The
+option's zero value keeps soffice in `picture.LibreOfficeImage`. The office and picture stages
+require rsvg-convert, and their identities change, each `Version` carrying rsvg-convert's version
+line; `dispatch.Version` stays "1", and the run directory's schema stays "2".
 
 ### Added
 
+- `picture.RsvgConvertSpec` and `picture.RsvgConvertMinimum`, 2.58, declaring librsvg's
+  rsvg-convert, and `picture.Config.RsvgConvert`, which `picture.NewConverter` requires, panicking
+  on a nil one, and version-checks through `Tool.AtLeast`, refusing one older than the minimum with
+  a `*tool.VersionError` wrapping `tool.ErrTooOld`. 2.58 is Ubuntu 24.04 LTS's, after 2.56.3 fixed
+  CVE-2023-38633; Debian 13 ships 2.60.
+- `stages.Build` builds rsvg-convert through the exec runner, found through the lookup as
+  `rsvg-convert`, as it builds magick, and the office and vision-converted routes require it: a host
+  without it, or with one older than 2.58, has those routes Missing, their rows saying why.
+  rsvg-convert's row in `Set.Tools` carries its minimum, and `Options.Timeout` bounds its runs.
 - `stages.Options.LibreOfficeExec`, which runs soffice on the host through the exec runner, found
   through the lookup as `soffice`, under `stages.Options.LibreOfficeMemory`, the run's own
   directory, and the fixed environment every exec-run tool runs under; docker is never looked up
@@ -37,6 +48,13 @@ a host that doesn't set it wires the same stages from the same tools. No stage i
 
 ### Changed
 
+- An SVG is rendered through rsvg-convert, `--zoom=<density/96> --background-color=white
+  --format=png`, never through magick's `rsvg:` coder, which a magick built without librsvg, as
+  Debian 13's is, reads through ImageMagick's own MSVG renderer, following an `<image href>` to a
+  local file or a URL. The PNG is the same size at the same `Density`, opaque on white, and the same
+  bytes each time it is converted. An rsvg-convert run carries none of `picture.Limits`; the Tool's
+  memory bound and timeout hold it. A failed run's error names rsvg-convert, `picture:
+  rsvg-convert: <copy>: ...`, where it named magick.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), the helper packages `dispatch/dispatchtest`, `internal/tooltest`, and
   `internal/goldentest` included, with each package's fixtures in `<pkg>/test/testdata/`. A test

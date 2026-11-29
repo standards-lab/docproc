@@ -43,7 +43,8 @@ type Options struct {
 	// is the one a 7-Zip listing's flags are weighed under, as inspect.CheckListing weighs them.
 	Inspect inspect.Options
 	// Timeout is a unit run's bound, on every run of a tool whose runs are units: gs, qpdf,
-	// pdfdetach, pdftotext, pdfinfo, magick, soffice, docproc-ooxml, and ffprobe. Zero is none.
+	// pdfdetach, pdftotext, pdfinfo, magick, soffice, rsvg-convert, docproc-ooxml, and ffprobe.
+	// Zero is none.
 	Timeout time.Duration
 	// Idle is a stream run's bound, on every run of a tool whose runs stream: ffmpeg,
 	// docproc-mail, docproc-onenote, and 7zz, each ended once it writes nothing for this long.
@@ -148,6 +149,7 @@ func specs() []spec {
 		{Spec: document.PDFInfoSpec()},
 		{Spec: picture.MagickSpec()},
 		{Spec: picture.LibreOfficeSpec(), image: picture.LibreOfficeImage},
+		{Spec: picture.RsvgConvertSpec()},
 		{Spec: office.OfficeSpec()},
 		{Spec: email.MailSpec(), stream: true},
 		{Spec: onenote.OneNoteSpec(), stream: true},
@@ -349,7 +351,9 @@ func buildDocument(_ context.Context, t tools, opts Options) (dispatch.Stage, er
 }
 
 func pictures(ctx context.Context, t tools, opts Options) (*picture.Converter, error) {
-	return picture.NewConverter(ctx, picture.Config{Magick: t["magick"], LibreOffice: t["soffice"], Limits: opts.Magick})
+	return picture.NewConverter(ctx, picture.Config{
+		Magick: t["magick"], LibreOffice: t["soffice"], RsvgConvert: t["rsvg-convert"], Limits: opts.Magick,
+	})
 }
 
 func buildOffice(ctx context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -363,7 +367,7 @@ func buildOffice(ctx context.Context, t tools, opts Options) (dispatch.Stage, er
 		return nil, err
 	}
 	return adapter.NewOfficeStage(adapter.OfficeConfig{
-		Converter: c, Version: adapter.Versions(of, t["soffice"], t["magick"]),
+		Converter: c, Version: adapter.Versions(of, t["soffice"], t["magick"], t["rsvg-convert"]),
 		MetafileScale: opts.Picture.MetafileScale, Memory: opts.Memory, LibreOfficeMemory: opts.sofficeMemory(),
 	}), nil
 }
@@ -378,7 +382,7 @@ func buildPicture(ctx context.Context, t tools, opts Options) (dispatch.Stage, e
 		return nil, err
 	}
 	return adapter.NewPictureStage(adapter.PictureConfig{
-		Converter: p, EXIF: r, Version: adapter.Versions(t["magick"], t["soffice"]), Request: opts.Picture, Memory: opts.Memory,
+		Converter: p, EXIF: r, Version: adapter.Versions(t["magick"], t["soffice"], t["rsvg-convert"]), Request: opts.Picture, Memory: opts.Memory,
 		LibreOfficeMemory: opts.sofficeMemory(),
 	}), nil
 }

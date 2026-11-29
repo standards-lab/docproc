@@ -50,7 +50,7 @@ func TestRunLibreOfficeConcurrent(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: so, Limits: hostLimits})
+			c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: so, RsvgConvert: hostRsvg(t), Limits: hostLimits})
 			if err != nil {
 				t.Fatal(err)
 			}

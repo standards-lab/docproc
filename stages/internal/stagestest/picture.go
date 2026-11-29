@@ -3,6 +3,7 @@
 package stagestest
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -110,6 +111,39 @@ func sofficeStandin(r tooltest.Run) int {
 	return 2
 }
 
+// RsvgSettings is a stand-in rsvg-convert's settings: the version its version command prints,
+// 2.60.0 when empty.
+type RsvgSettings struct {
+	Version string `json:"version,omitzero"`
+}
+
+func rsvgStandin(r tooltest.Run) int {
+	var settings RsvgSettings
+	if err := r.Settings(&settings); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if len(r.Args) == 1 && r.Args[0] == "--version" {
+		fmt.Printf("rsvg-convert version %s\n", cmp.Or(settings.Version, "2.60.0"))
+		return 0
+	}
+	var output string
+	for _, a := range r.Args {
+		if path, ok := strings.CutPrefix(a, "--output="); ok {
+			output = path
+		}
+	}
+	if output == "" {
+		fmt.Fprintf(os.Stderr, "stand-in: unexpected arguments %q\n", r.Args)
+		return 2
+	}
+	if err := os.WriteFile(output, []byte(route.PNGSignature+r.Args[0]), 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	return 0
+}
+
 func requireLimit(want int64) error {
 	if want == 0 {
 		return nil
@@ -168,8 +202,8 @@ func StandinPictureStage(t *testing.T, listing string, pages int) *adapter.Pictu
 	return PictureStageOver(t, PictureSettings{Formats: listing, Pages: pages})
 }
 
-// PictureStageOver returns a picture stage over a stand-in magick with settings and a stand-in
-// soffice.
+// PictureStageOver returns a picture stage over a stand-in magick with settings, a stand-in
+// soffice, and a stand-in rsvg-convert.
 func PictureStageOver(t *testing.T, settings PictureSettings) *adapter.PictureStage {
 	t.Helper()
 	mg, r := StandinEXIF(t, settings)
@@ -179,7 +213,13 @@ func PictureStageOver(t *testing.T, settings PictureSettings) *adapter.PictureSt
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo})
+	rspec := picture.RsvgConvertSpec()
+	rspec.Program = tooltest.Link(t, t.TempDir(), "rsvg-convert", RsvgSettings{})
+	rs, err := tool.NewExec(t.Context(), rspec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo, RsvgConvert: rs})
 	if err != nil {
 		t.Fatal(err)
 	}

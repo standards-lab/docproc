@@ -101,8 +101,12 @@ func fullConverters(t *testing.T) (*office.Converter, *picture.Converter) {
 	if err != nil {
 		t.Fatalf("magick, a host prerequisite for TIFF: %v", err)
 	}
+	rs, err := tool.NewExec(t.Context(), picture.RsvgConvertSpec())
+	if err != nil {
+		t.Fatalf("rsvg-convert, a host prerequisite: %v", err)
+	}
 	t.Logf("soffice %s in %s, magick %s", lo.Version(), picture.LibreOfficeImage, mg.Version())
-	pc, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo})
+	pc, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: lo, RsvgConvert: rs})
 	if err != nil {
 		t.Fatal(err)
 	}

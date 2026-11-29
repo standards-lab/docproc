@@ -79,6 +79,15 @@ func (r *recorder) limited() int {
 	return len(runs)
 }
 
+func hostRsvg(t *testing.T) *tool.Tool {
+	t.Helper()
+	rs, err := tool.NewExec(t.Context(), picture.RsvgConvertSpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rs
+}
+
 func hostConverter(t *testing.T) *picture.Converter {
 	t.Helper()
 	r, spec := newRecorder(t)
@@ -90,7 +99,9 @@ func hostConverter(t *testing.T) *picture.Converter {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: so, Limits: hostLimits})
+	rs := hostRsvg(t)
+	t.Logf("recorded: %s", rs.VersionLine())
+	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: so, RsvgConvert: rs, Limits: hostLimits})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,9 +180,9 @@ func TestConvertSVGHost(t *testing.T) {
 		width, height int
 	}{
 		{"shapes.svg", 0, 500, 250},
-		{"ink.svg", 0, 236, 118},
+		{"ink.svg", 0, 237, 119},
 		{"shapes.svg", 300, 1000, 500},
-		{"ink.svg", 300, 472, 236},
+		{"ink.svg", 300, 473, 237},
 	} {
 		t.Run(fmt.Sprintf("%s at %d", tc.name, tc.density), func(t *testing.T) {
 			data, err := os.ReadFile(filepath.Join("testdata", tc.name))
@@ -197,8 +208,8 @@ func TestConvertSVGScriptHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	img := convertHost(t, c, "script-bearing.svg", data, 0)
-	if b := img.Bounds(); b.Dx() != 625 || b.Dy() != 187 {
-		t.Errorf("PNG is %dx%d, want 625x187, 400x120 at 150 dpi, rounded down", b.Dx(), b.Dy())
+	if b := img.Bounds(); b.Dx() != 625 || b.Dy() != 188 {
+		t.Errorf("PNG is %dx%d, want 625x188, 400x120 at 150 dpi, rounded up", b.Dx(), b.Dy())
 	}
 	if _, dark, _, translucent := census(img); dark == 0 || translucent != 0 {
 		t.Errorf("PNG has %d dark and %d translucent pixels; want its text, opaque", dark, translucent)
@@ -232,11 +243,12 @@ func TestConvertSVGReferencesHost(t *testing.T) {
 	if err := os.WriteFile(elsewhere, red, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="96" height="32">`+
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="32">`+
 		`<image href="beside.png" x="0" y="0" width="32" height="32"/>`+
 		`<image xlink:href="file://%s" x="32" y="0" width="32" height="32"/>`+
-		`<image href="http://%s/remote.png" x="64" y="0" width="32" height="32"/>`+
-		`</svg>`, elsewhere, ln.Addr())
+		`<image href="%s" x="64" y="0" width="32" height="32"/>`+
+		`<image href="http://%s/remote.png" x="96" y="0" width="32" height="32"/>`+
+		`</svg>`, elsewhere, elsewhere, ln.Addr())
 	path := filepath.Join(beside, "references.svg")
 	if err := os.WriteFile(path, []byte(svg), 0o600); err != nil {
 		t.Fatal(err)
@@ -287,12 +299,12 @@ func TestLimitsHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: so, Limits: picture.Limits{Width: 400}})
+	c, err := picture.NewConverter(t.Context(), picture.Config{Magick: mg, LibreOffice: so, RsvgConvert: hostRsvg(t), Limits: picture.Limits{Width: 32}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	pngs, err := c.ConvertPages(t.Context(), picture.Request{Dir: dir, Path: filepath.Join("testdata", "shapes.svg"), Kind: route.SVG, Stem: "shapes"})
+	pngs, err := c.ConvertPages(t.Context(), picture.Request{Dir: dir, Path: filepath.Join("testdata", "scanned-g4.tiff"), Kind: route.TIFF, Stem: "scanned"})
 	if pngs != nil || err == nil || !strings.Contains(err.Error(), "width or height exceeds limit") {
 		t.Fatalf("got %q, %v; want magick's width limit refusing the picture", pngs, err)
 	}
@@ -301,7 +313,7 @@ func TestLimitsHost(t *testing.T) {
 		t.Errorf("working directory holds %q, want nothing", got)
 	}
 	for _, args := range r.runs() {
-		if !slices.Equal(args[:3], []string{"-limit", "width", "400"}) {
+		if !slices.Equal(args[:3], []string{"-limit", "width", "32"}) {
 			t.Errorf("magick ran with %q, want the width limit first", args)
 		}
 	}

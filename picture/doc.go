@@ -3,10 +3,11 @@
 // model. The package builds on every 64-bit platform, on the standard library and this module's
 // tool, route, and metadata packages; every program
 // it runs is a tool.Tool the caller built: ImageMagick's magick, MagickSpec declaring it, minimum
-// 7.1, and LibreOffice's soffice, LibreOfficeSpec declaring it, minimum 24.2, which the container
-// runner runs in LibreOfficeImage under its full lockdown.
+// 7.1; LibreOffice's soffice, LibreOfficeSpec declaring it, minimum 24.2, which the container
+// runner runs in LibreOfficeImage under its full lockdown; and librsvg's rsvg-convert,
+// RsvgConvertSpec declaring it, minimum 2.58.
 //
-// A Converter, built over a Config of the two Tools, both required, and magick's Limits, converts
+// A Converter, built over a Config of the three Tools, each required, and magick's Limits, converts
 // the kinds a vision model decodes only once converted, route.VisionConverted's TIFF, EMF, WMF,
 // SVG, HEIC, WebP, and AVIF, to PNG, and no conversion encodes a picture lossily: each writes PNG,
 // without the time of the run, so a picture converted twice is the same bytes both times. Every
@@ -25,16 +26,18 @@
 // default and at most MaxMetafileScale, 8, the run's profile giving LibreOffice a British English
 // locale so the page is A4 whatever the system's paper, and the page is trimmed to the picture
 // through magick: what differs from the page corners' color. An SVG is rendered at a request's
-// Density, DefaultDensity, 150 dpi, by default, through magick's rsvg coder, librsvg, named so that
-// magick never falls back to its own renderer or a delegate, and flattened onto white.
+// Density, DefaultDensity, 150 dpi, by default, onto white, through rsvg-convert, librsvg's own
+// command, never through magick, whose own renderer, which it falls back to when built without
+// librsvg, follows an SVG's references to files and URLs. An rsvg-convert run carries none of
+// magick's Limits; the Tool's own bounds hold it.
 //
 // Each picture is converted in a directory of its own: it is copied, under its PNG's stem and its
 // kind's extension, into a fresh directory in the caller's working directory, which holds the copy
 // alone, and its converter reads the copy, so an SVG's relative references find nothing; the
 // directory is removed however the conversion ends, and the picture's own file is never changed.
 // librsvg runs no script, an SVG's script element and event handlers included, fetches no URL
-// over a network, and loads no file but one beside the SVG it reads, which here is none: a
-// script-bearing or referencing SVG converts to the PNG of what it draws itself.
+// over a network, and loads no file but one beside the SVG it reads or below its directory, which
+// here is none: a script-bearing or referencing SVG converts to the PNG of what it draws itself.
 //
 // RunLibreOffice is the one LibreOffice runner: it renders a batch's metafiles, and the office
 // package's legacy conversion runs it too. Each run works in a directory of its own in the
@@ -68,7 +71,10 @@
 //   - [LibreOfficeSpec] declares LibreOffice's soffice for either runner's constructor.
 //   - [LibreOfficeMinimum] is the oldest LibreOffice the package accepts, 24.2.
 //   - [LibreOfficeImage] is the default image soffice runs in through the container runner.
-//   - [Config] is what a Converter is built over: magick, LibreOffice, and magick's limits.
+//   - [RsvgConvertSpec] declares librsvg's rsvg-convert for either runner's constructor.
+//   - [RsvgConvertMinimum] is the oldest rsvg-convert the package accepts, 2.58.
+//   - [Config] is what a Converter is built over: magick, LibreOffice, rsvg-convert, and magick's
+//     limits.
 //   - [Limits] are ImageMagick's resource limits every magick run carries.
 //   - [Converter] converts TIFF, EMF, WMF, SVG, HEIC, WebP, and AVIF to PNG.
 //   - [NewConverter] builds a Converter over a Config, reading magick's format listing.

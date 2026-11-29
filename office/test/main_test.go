@@ -77,6 +77,7 @@ func TestMain(m *testing.M) {
 		"docproc-ooxml": withSettings(standin),
 		"soffice":       withSettings(sofficeStandin),
 		"magick":        withSettings(magickStandin),
+		"rsvg-convert":  withSettings(rsvgStandin),
 		"docker":        withSettings(dockerStandin),
 	})
 }
@@ -98,6 +99,15 @@ func setting(key string) string { return settings[key] }
 func lookupSetting(key string) (string, bool) {
 	v, ok := settings[key]
 	return v, ok
+}
+
+func rsvgStandin(args []string) int {
+	if len(args) == 1 && args[0] == "--version" {
+		fmt.Println("rsvg-convert version 2.60.0")
+		return 0
+	}
+	fmt.Fprintf(os.Stderr, "stand-in: office converts no SVG, got %q\n", args)
+	return 2
 }
 
 func standin(args []string) int {
@@ -377,7 +387,7 @@ func installStandin(t *testing.T, version string) *standins {
 	s := &standins{t: t, links: map[string]string{}, log: filepath.Join(t.TempDir(), "runs.jsonl")}
 	s.settings = map[string]string{versionKey: version, sofficeVersionKey: "26.8.1.1", magickVersionKey: "7.1.2-34", logKey: s.log}
 	dir := t.TempDir()
-	for _, name := range []string{"docproc-ooxml", "soffice", "magick"} {
+	for _, name := range []string{"docproc-ooxml", "soffice", "magick", "rsvg-convert"} {
 		s.links[name] = tooltest.Link(t, dir, name, s.settings)
 	}
 	return s
@@ -472,7 +482,11 @@ func (s *standins) pictures() *picture.Converter {
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	c, err := picture.NewConverter(s.t.Context(), picture.Config{Magick: mg, LibreOffice: lo})
+	rs, err := tool.NewExec(s.t.Context(), s.spec(picture.RsvgConvertSpec()))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	c, err := picture.NewConverter(s.t.Context(), picture.Config{Magick: mg, LibreOffice: lo, RsvgConvert: rs})
 	if err != nil {
 		s.t.Fatal(err)
 	}

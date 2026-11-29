@@ -105,8 +105,9 @@ func TestConvertSVG(t *testing.T) {
 		density    int
 		want       string
 	}{
-		{"the default density", "diagram.xml", 0, "150"},
-		{"a set density", "diagram.svg", 300, "300"},
+		{"the default density", "diagram.xml", 0, "1.5625"},
+		{"a set density", "diagram.svg", 300, "3.125"},
+		{"a density of no exact zoom", "diagram.svg", 100, "1.0416666666666667"},
 	} {
 		t.Run(tc.desc, func(t *testing.T) {
 			t.Parallel()
@@ -131,16 +132,16 @@ func TestConvertSVG(t *testing.T) {
 				t.Errorf("working directory holds %q, want the PNG alone", got)
 			}
 			all := st.runs()
-			if got := programs(all); !slices.Equal(got, []string{"magick"}) {
-				t.Fatalf("runs: got %q, want magick alone", got)
+			if got := programs(all); !slices.Equal(got, []string{"rsvg-convert"}) {
+				t.Fatalf("runs: got %q, want rsvg-convert alone", got)
 			}
-			want := []string{`-density`, tc.want, `-background`, `white`, `rsvg:` + own(dir) + `drawing\.svg`,
-				`-alpha`, `remove`, `-alpha`, `off`, `-define`, `png:exclude-chunks=date,time`, `png:` + own(dir) + `drawing\.png`}
+			want := []string{`--zoom=` + regexp.QuoteMeta(tc.want), `--background-color=white`, `--format=png`,
+				`--output=` + own(dir) + `drawing\.png`, own(dir) + `drawing\.svg`}
 			if !matchArgs(all[0].Args, want) {
-				t.Errorf("magick's arguments: got %q, want %q", all[0].Args, want)
+				t.Errorf("rsvg-convert's arguments: got %q, want %q", all[0].Args, want)
 			}
-			if all[0].Dir != dir || all[0].Input != svgData {
-				t.Errorf("magick ran in %s on %q; want in %s on the SVG", all[0].Dir, all[0].Input, dir)
+			if !matchArgs([]string{all[0].Dir}, []string{regexp.QuoteMeta(dir) + `/picture-[^/]+`}) || all[0].Input != svgData {
+				t.Errorf("rsvg-convert ran in %s on %q; want in the picture directory in %s on the SVG", all[0].Dir, all[0].Input, dir)
 			}
 		})
 	}
@@ -277,12 +278,15 @@ func TestConvertFails(t *testing.T) {
 		{"the trim exits 1", emfData(), route.EMF,
 			func(s *settings) { s.Fail = "magick: insufficient image data\n" },
 			"picture: magick: pic.emf: tool: magick: exit code 1: magick: insufficient image data"},
-		{"magick exits 1 on an SVG", svgData, route.SVG,
-			func(s *settings) { s.Fail = "magick: unable to read image data\n" },
-			"picture: magick: pic.svg: tool: magick: exit code 1: magick: unable to read image data"},
-		{"magick writes no PNG", svgData, route.SVG,
+		{"rsvg-convert exits 1 on an SVG", svgData, route.SVG,
+			func(s *settings) { s.Fail = "Error reading SVG pic.svg: XML parse error\n" },
+			"picture: rsvg-convert: pic.svg: tool: rsvg-convert: exit code 1: Error reading SVG pic.svg: XML parse error"},
+		{"rsvg-convert writes no PNG", svgData, route.SVG,
 			func(s *settings) { s.Raw = true },
-			"picture: magick: pic.svg: pic.png isn't a PNG"},
+			"picture: rsvg-convert: pic.svg: pic.png isn't a PNG"},
+		{"magick writes no PNG", "RIFF\x10\x00\x00\x00WEBPVP8 ", route.WebP,
+			func(s *settings) { s.Raw = true },
+			"picture: magick: pic.webp: pic.png isn't a PNG"},
 	} {
 		t.Run(tc.desc, func(t *testing.T) {
 			t.Parallel()
@@ -350,7 +354,7 @@ func TestConvertBatch(t *testing.T) {
 		t.Errorf("PNG directory holds %q, want %q", got, want)
 	}
 	all := st.runs()
-	if got, want := programs(all), []string{"magick", "magick", "magick", "soffice", "magick", "magick"}; !slices.Equal(got, want) {
+	if got, want := programs(all), []string{"magick", "rsvg-convert", "magick", "soffice", "magick", "magick"}; !slices.Equal(got, want) {
 		t.Fatalf("runs: got %q, want %q", got, want)
 	}
 	at := func(i int, name string) string {
@@ -359,8 +363,8 @@ func TestConvertBatch(t *testing.T) {
 	if want := []string{`tiff:` + at(1, "b2.tiff") + `\[0\]`, `-define`, `png:exclude-chunks=date,time`, `png:` + at(1, "b2.png")}; !matchArgs(all[0].Args, want) {
 		t.Errorf("b2's arguments: got %q, want %q", all[0].Args, want)
 	}
-	if !matchArgs(all[1].Args[:5], []string{`-density`, `72`, `-background`, `white`, `rsvg:` + at(3, "d4.svg")}) {
-		t.Errorf("d4's arguments: got %q, want its copy read through rsvg at 72 dpi", all[1].Args)
+	if want := []string{`--zoom=0\.75`, `--background-color=white`, `--format=png`, `--output=` + at(3, "d4.png"), at(3, "d4.svg")}; !matchArgs(all[1].Args, want) {
+		t.Errorf("d4's arguments: got %q, want its copy rendered at 72 dpi, %q", all[1].Args, want)
 	}
 	if want := []string{`tiff:` + at(4, "e5.tiff") + `\[0\]`, `-define`, `png:exclude-chunks=date,time`, `png:` + at(4, "e5.png")}; !matchArgs(all[2].Args, want) {
 		t.Errorf("e5's arguments: got %q, want %q", all[2].Args, want)
@@ -493,9 +497,9 @@ func TestLimits(t *testing.T) {
 			}
 			magick := 0
 			for _, r := range st.runs() {
-				if r.Program == "soffice" {
+				if r.Program != "magick" {
 					if slices.Contains(r.Args, "-limit") {
-						t.Errorf("soffice's run carries -limit: %q", r.Args)
+						t.Errorf("%s's run carries -limit: %q", r.Program, r.Args)
 					}
 					continue
 				}
@@ -504,8 +508,8 @@ func TestLimits(t *testing.T) {
 					t.Errorf("magick run %q doesn't begin with the limits %q alone", r.Args, tc.want)
 				}
 			}
-			if magick != 5 {
-				t.Errorf("%d magick runs, want 5", magick)
+			if magick != 4 {
+				t.Errorf("%d magick runs, want 4", magick)
 			}
 		})
 	}
@@ -517,6 +521,7 @@ func TestLimitsNegative(t *testing.T) {
 	c, err := picture.NewConverter(t.Context(), picture.Config{
 		Magick:      st.mustTool(picture.MagickSpec()),
 		LibreOffice: st.mustTool(picture.LibreOfficeSpec()),
+		RsvgConvert: st.mustTool(picture.RsvgConvertSpec()),
 		Limits:      picture.Limits{Map: -1},
 	})
 	if c != nil || !errors.Is(err, picture.ErrRequest) || !strings.Contains(err.Error(), "picture: magick's map limit -1 is negative") {
@@ -642,30 +647,37 @@ func TestCheckMetafileScale(t *testing.T) {
 
 func TestNewConverterVersion(t *testing.T) {
 	t.Parallel()
-	old := newStandins(t, "7.0.11-14", func(s *settings) { s.SofficeVersion = "7.6.4.1" })
+	old := newStandins(t, "7.0.11-14", func(s *settings) { s.SofficeVersion, s.RsvgVersion = "7.6.4.1", "2.56.4" })
 	current := newStandins(t, "7.1.2-34")
 	lenient := picture.MagickSpec()
 	lenient.Minimum = "6"
 	lo := picture.LibreOfficeSpec()
 	lo.Minimum = "7"
+	rsvg := picture.RsvgConvertSpec()
+	rsvg.Minimum = "2.40"
 	var verr *tool.VersionError
-	_, err := picture.NewConverter(t.Context(), picture.Config{Magick: old.mustTool(lenient), LibreOffice: current.mustTool(lo)})
+	_, err := picture.NewConverter(t.Context(), picture.Config{Magick: old.mustTool(lenient), LibreOffice: current.mustTool(lo), RsvgConvert: current.mustTool(rsvg)})
 	if !errors.As(err, &verr) || verr.Minimum != picture.MagickMinimum || !errors.Is(err, tool.ErrTooOld) {
 		t.Errorf("NewConverter over magick 7.0.11-14 returned %v, want a VersionError of minimum %s", err, picture.MagickMinimum)
 	}
-	_, err = picture.NewConverter(t.Context(), picture.Config{Magick: current.mustTool(lenient), LibreOffice: old.mustTool(lo)})
+	_, err = picture.NewConverter(t.Context(), picture.Config{Magick: current.mustTool(lenient), LibreOffice: old.mustTool(lo), RsvgConvert: current.mustTool(rsvg)})
 	if !errors.As(err, &verr) || verr.Minimum != picture.LibreOfficeMinimum || !errors.Is(err, tool.ErrTooOld) {
 		t.Errorf("NewConverter over soffice 7.6.4.1 returned %v, want a VersionError of minimum %s", err, picture.LibreOfficeMinimum)
+	}
+	_, err = picture.NewConverter(t.Context(), picture.Config{Magick: current.mustTool(lenient), LibreOffice: current.mustTool(lo), RsvgConvert: old.mustTool(rsvg)})
+	if !errors.As(err, &verr) || verr.Minimum != picture.RsvgConvertMinimum || !errors.Is(err, tool.ErrTooOld) {
+		t.Errorf("NewConverter over rsvg-convert 2.56.4 returned %v, want a VersionError of minimum %s", err, picture.RsvgConvertMinimum)
 	}
 }
 
 func TestNewConverterNil(t *testing.T) {
 	t.Parallel()
 	st := newStandins(t, "7.1.2-34")
-	mg, so := st.mustTool(picture.MagickSpec()), st.mustTool(picture.LibreOfficeSpec())
+	mg, so, rs := st.mustTool(picture.MagickSpec()), st.mustTool(picture.LibreOfficeSpec()), st.mustTool(picture.RsvgConvertSpec())
 	for want, cfg := range map[string]picture.Config{
-		"picture: Config.Magick is nil":      {LibreOffice: so},
-		"picture: Config.LibreOffice is nil": {Magick: mg},
+		"picture: Config.Magick is nil":      {LibreOffice: so, RsvgConvert: rs},
+		"picture: Config.LibreOffice is nil": {Magick: mg, RsvgConvert: rs},
+		"picture: Config.RsvgConvert is nil": {Magick: mg, LibreOffice: so},
 	} {
 		func() {
 			defer func() {
@@ -676,6 +688,14 @@ func TestNewConverterNil(t *testing.T) {
 			_, _ = picture.NewConverter(t.Context(), cfg)
 			t.Errorf("NewConverter returned, want a panic %q", want)
 		}()
+	}
+}
+
+func TestRsvgConvertSpec(t *testing.T) {
+	t.Parallel()
+	rs, err := newStandins(t, "7.1.2-34").tool(picture.RsvgConvertSpec())
+	if err != nil || rs.Version().String() != "2.60.0" {
+		t.Errorf("NewExec(RsvgConvertSpec()) = %v, %v; want rsvg-convert 2.60.0", rs, err)
 	}
 }
 

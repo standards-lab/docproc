@@ -7,7 +7,7 @@
 | `tool` | Runs a system tool behind one contract, through the exec runner (Linux) or the container runner (the docker CLI), each reporting a run's exit code, signal, and time bound, and applying a memory bound when one is set. |
 | `office`, `email`, `onenote` | The readers of docproc-ooxml, docproc-mail, and docproc-onenote, each decoding its tool's schema `"2"` JSON Lines; `email` also threads a store's messages. |
 | `document` | A PDF's pages rendered to PNG files through Ghostscript, with their text layer through pdftotext, its password requirement, form, and embedded files through qpdf and pdfdetach, and its metadata through pdfinfo. |
-| `picture` | A TIFF's pages, and EMF, WMF, SVG, HEIC, WebP, and AVIF pictures, converted to PNG through ImageMagick and LibreOffice, and a picture's EXIF metadata read through ImageMagick. |
+| `picture` | A TIFF's pages, and EMF, WMF, SVG, HEIC, WebP, and AVIF pictures, converted to PNG through ImageMagick, LibreOffice, and librsvg, and a picture's EXIF metadata read through ImageMagick. |
 | `audio` | Speech cut into windows that end in a silence, from one ffmpeg decode, and the audio plan record beside them; the source's metadata record from the same ffprobe run that finds its stream. |
 | `media` | A file's audio windows and its video frames, at its scene changes and at least every so often, from one ffmpeg run, and the video plan record beside them; the file's metadata record from the same ffprobe run that finds its streams. |
 | `sevenzip` | 7z, RAR4, RAR5, zstd, xz, cabinet, and a ZIP's entries of methods `archive/zip` doesn't read, listed and read through 7-Zip's 7zz. |
