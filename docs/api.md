@@ -1058,13 +1058,14 @@ How the stages are built, and why:
 `settings` holds a run's settings as one flat JSON object, so a host that takes its bounds as
 JSON, rather than as `cmd/docproc`'s `DOCPROC_` variables, reads and validates them in one step
 and hands them to `stages.Build` and `dispatch.New` as they are. Each key is named for the
-variable `cmd/docproc` reads it from, without the prefix and in snake case. It imports the
+variable `cmd/docproc` reads it from, without the prefix and in snake case, but `soffice_memory`,
+which `cmd/docproc`, running soffice in its container, doesn't read. It imports the
 standard library and docproc's own packages alone.
 
 ```go
 package settings
 type Settings struct { // one pointer field per key, nil when unset; the json tags are the keys
-    ToolMemory *int64; UnitTimeout, StreamIdle *time.Duration
+    ToolMemory, SofficeMemory *int64; UnitTimeout, StreamIdle *time.Duration
     MaxParts *int; MaxBytes *int64; MaxDepth *int
     BombRatio *float64; BombSize *uint64; ArchiveEntries *int
     ClaimRelease *time.Duration; Concurrency, PDFDPI *int; PDFText *bool; PDFMaxPixels *int64
@@ -1094,6 +1095,7 @@ The keys, their formats, where each lands, and whether it is required:
 ```text
 key              JSON                   field                                required
 tool_memory      whole bytes            stages.Options.Memory                yes
+soffice_memory   whole bytes            stages.Options.LibreOfficeMemory     no, tool_memory
 unit_timeout     duration               stages.Options.Timeout               yes
 stream_idle      duration               stages.Options.Idle                  yes
 max_parts        whole number           dispatch.Limits.Parts                yes
@@ -1116,9 +1118,11 @@ audio_limit      duration, over 4s      audio.Request.Limit                  no,
 output_writes    whole number, from 1   dispatch.Config.Puts                 no, 1
 ```
 
-The library ships no policy, so every key but four is required, and zero is no bound: a required
-key left unset is refused, never defaulted. The four optional keys are the ones whose library value
-already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
+The library ships no policy, so every key but five is required, and zero is no bound: a required
+key left unset is refused, never defaulted. An unset `soffice_memory` assembles to `tool_memory`'s
+value, so soffice runs under the bound the host already chose for every tool; set, it is zero or
+more, soffice's own bound when `LibreOfficeExec` runs it through the exec runner. The other four
+optional keys are the ones whose library value already has a default: an unset `pdf_dpi` assembles to `document.DefaultDPI`, 150; an unset
 `audio_limit` to `audio.DefaultWindowLimit`, 30s; and an unset `concurrency` or `output_writes`,
 the most outputs one part writes to the content store at once, to 1. A set `pdf_dpi`,
 `concurrency`, or `output_writes` is at least 1, and a set `audio_limit` is over 4s, twice
@@ -1127,9 +1131,9 @@ string, such as `"90s"` or `"10m"`, as `time.ParseDuration` reads it, and a numb
 refused; every value is zero or more, and `bomb_ratio` and `bomb_size` are both zero, for no bomb
 rule, or both above it.
 
-`Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `Inspect.Policy`, `Picture`,
-`Document.PagesPerProcess`, and every other field of the video, audio, and ImageMagick requests
-stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits` and
+`Run.Stages` sets only the fields the table names. `Exclude`, `Env`, `LibreOfficeExec`,
+`Inspect.Policy`, `Picture`, `Document.PagesPerProcess`, and every other field of the video, audio,
+and ImageMagick requests stay the zero value, each host's own to set before `Build`. A host passes `Run.Limits` and
 `Release` to `dispatch.New` in its `Config`, and `OutputWrites` as its `Puts`, with the
 `stages.Set`'s `Inspect` as its `Inspect`, so the dispatcher and the stages share one validated
 value of the inspection options.

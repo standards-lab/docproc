@@ -29,6 +29,11 @@ a host that doesn't set it wires the same stages from the same tools. No stage i
   other tools. It has no default: zero is none, and `stages.Build` refuses one below zero with an
   error matching `stages.ErrRequest`. A soffice run killed by a signal under it is recorded with
   this bound.
+- The `settings` key `soffice_memory`, whole bytes, zero or more, assembled into
+  `stages.Options.LibreOfficeMemory`, and its field `settings.Settings.SofficeMemory`. It is
+  optional: unset, it assembles to `tool_memory`'s value, so soffice keeps the bound it had before
+  the key existed, and one below zero is refused by name with a `settings.KeyError`. `cmd/docproc`,
+  which runs soffice in its container, doesn't read it.
 
 ### Changed
 

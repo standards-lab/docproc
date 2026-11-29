@@ -18,8 +18,8 @@ import (
 type Run struct {
 	// Stages carry the run bounds, the inspection options, the concurrency, and the PDF, video,
 	// ImageMagick, and audio bounds. Every option no key covers is the zero value, the host's to
-	// set: Exclude, Env, Inspect.Policy, Picture, and every other field of the Document, Video,
-	// Magick, and Audio requests.
+	// set: Exclude, Env, LibreOfficeExec, Inspect.Policy, Picture, and every other field of the
+	// Document, Video, Magick, and Audio requests.
 	Stages stages.Options
 	// Limits are each dispatch's caps: dispatch.Config.Limits.
 	Limits dispatch.Limits
@@ -32,8 +32,8 @@ type Run struct {
 }
 
 // Assemble validates s, as Validate does, and returns its Run, each optional key left unset at
-// its default: PDFDPI at document.DefaultDPI, AudioLimit at audio.DefaultWindowLimit, and
-// Concurrency and OutputWrites at 1. Settings Validate refuses are refused with its error, which
+// its default: SofficeMemory at ToolMemory, PDFDPI at document.DefaultDPI, AudioLimit at
+// audio.DefaultWindowLimit, and Concurrency and OutputWrites at 1. Settings Validate refuses are refused with its error, which
 // wraps ErrRequest.
 func (s Settings) Assemble() (Run, error) {
 	if err := s.Validate(); err != nil {
@@ -41,9 +41,10 @@ func (s Settings) Assemble() (Run, error) {
 	}
 	return Run{
 		Stages: stages.Options{
-			Memory:  *s.ToolMemory,
-			Timeout: *s.UnitTimeout,
-			Idle:    *s.StreamIdle,
+			Memory:            *s.ToolMemory,
+			LibreOfficeMemory: or(s.SofficeMemory, *s.ToolMemory),
+			Timeout:           *s.UnitTimeout,
+			Idle:              *s.StreamIdle,
 			Inspect: inspect.Options{
 				BombRatio: *s.BombRatio,
 				BombSize:  *s.BombSize,
