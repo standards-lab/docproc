@@ -22,7 +22,7 @@ namespace Docproc.Mail.Generator;
 public static class Tnef
 {
     const string Note =
-        "Written by the generator (MISE_ENV=fixtures mise run tnef); edit layout.json, never this "
+        "Written by the generator (mise -C generator run tnef); edit layout.json, never this "
         + "file or the .eml under eml/. Each entry is what MimeKit's TnefPart reads of its TNEF "
         + "stream: ConvertToMessage's HTML, text and RTF bodies, the RTF decompressed, and its "
         + "attachments, with compliance, TnefReader's status for the stream read through in its "

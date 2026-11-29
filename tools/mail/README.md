@@ -244,11 +244,11 @@ crate, [`tools/envelope`](../envelope).
 
 The toolchain (Rust with both musl targets, jq, shellcheck, cargo-deny, cargo-about) is pinned in
 [`mise.toml`](mise.toml) alone, and the fixture generator's .NET SDK in
-[`generator/mise.toml`](generator/mise.toml), which the tool's own tasks never load. Its tasks run
-from this directory, `mise run <task>`, or from the repository root, `mise -C tools/mail run
-<task>`; the generator's `fixtures` and `tnef` run from `generator/`, `mise -C generator run
-<task>`. docproc's own `mise run check` runs this tool's check. The reasoning behind its configuration is on
-[`docs/tool-builds.md`](../../docs/tool-builds.md).
+[`generator/mise.toml`](generator/mise.toml), which the tool's check, golden, and publish never
+load. Its tasks run from this directory, `mise run <task>`, or from the repository root, `mise -C
+tools/mail run <task>`; the generator's `fixtures` and `tnef` run from `generator/`, `mise -C
+generator run <task>`. docproc's own `mise run check` runs this tool's check. The reasoning behind
+its configuration is on [`docs/tool-builds.md`](../../docs/tool-builds.md).
 
 - `check`: shellchecks the scripts, verifies formatting, lints with warnings as errors, and runs
   the tests of docproc-mail and of the shared crate, [`tools/envelope`](../envelope), against the

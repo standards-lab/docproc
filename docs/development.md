@@ -62,7 +62,7 @@ Two packages keep test files beside their source:
 - `cmd/docproc/integration`: the command's built-binary integration tier, a package at the
   module's root, its harness untagged and its suite under the `integration` tag.
 
-An agent's scratch tests go in the git-ignored `.agent/state/`, never in `test/`. The rules are
+An agent's scratch tests go in the agent area, `.agent/`, never in `test/`. The rules are
 `architecture/standards/go-elemental/principles/tests-and-docs.md`'s, "The unit tier" and
 "Integration and acceptance suites".
 
@@ -203,10 +203,10 @@ hold the module to its own requirements.
   anchored: the module as itself or a package under it (not a sibling like `docproc-extra`). The
   longest match wins, so the deny entries keep the other modules out despite docproc's prefix,
   and a test helper out of the production files despite its module's.
-- The base module depends on nothing but the standard library (`unsafe` among it, which `waitid`
-  in `tool/exec.go` uses) and `golang.org/x/text`'s packages, which the text stage decodes
-  through (`stages/internal/adapter/text.go`), so no package imports a model client. The rule covers every Go
-  file, tests included: they drive the API with the same imports plus the module itself. The deny
+- The base module depends on nothing but the standard library (`unsafe` among it, which `waitid` in
+  `tool/exec.go` uses) and `golang.org/x/text`'s packages, which the text stage decodes through
+  (`stages/internal/adapter/text.go`), so no package imports a model client. The rule covers every
+  Go file, tests included: they drive the API with the same imports plus the module itself. The deny
   entries keep the storage, postgres, and cmd/docproc modules, which require the base, out of it.
 - The storage module requires the standard library, docproc's base packages, whose
   `dispatch.Content` it implements, and go-storage's `Client` it stores through; its tests add
