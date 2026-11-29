@@ -9,6 +9,49 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.11.0] - 2026-11-28
+
+This release adds the package `settings`, which holds a run's settings as one flat JSON object, so
+a host that takes its bounds as JSON, rather than as cmd/docproc's `DOCPROC_` variables, reads,
+validates, and assembles them into the shapes `stages.Build` and `dispatch.New` take. No existing
+API changes, `dispatch.Version` stays "1", and the run directory's schema stays "2".
+
+### Added
+
+- Package `settings`, on the standard library and docproc's own packages alone. Its 21 keys are
+  each named for the `DOCPROC_` variable cmd/docproc reads it from, without the prefix and in
+  snake case: `tool_memory`, `unit_timeout`, `stream_idle`, `max_parts`, `max_bytes`,
+  `max_depth`, `bomb_ratio`, `bomb_size`, `archive_entries`, `claim_release`, `concurrency`,
+  `pdf_dpi`, `pdf_text`, `pdf_max_pixels`, `frame_max_side`, `magick_area`, `magick_memory`,
+  `magick_map`, `magick_disk`, `audio_limit`, and `output_writes`. The library sets no bound of its
+  own, so every key but four is required, and zero is no bound. The four optional keys, unset, take
+  a default: `concurrency` 1, `pdf_dpi` `document.DefaultDPI`, `audio_limit`
+  `audio.DefaultWindowLimit`, and `output_writes`, the most outputs one part writes to the content
+  store at once, 1. Set, `audio_limit` is over 4s and each other is at least 1. A duration is a
+  Go duration string, such as `"90s"`, and `bomb_ratio` and `bomb_size` are both zero, for no bomb
+  rule, or both above it. The [API page](docs/api.md#settings) states each key's format and the
+  field it lands in.
+- `settings.Settings`, one pointer field per key, nil when unset, so an unset key is told from an
+  explicit zero; a Go caller sets a key with `new`.
+- `settings.Decode`, which reads settings from one JSON object and validates them; input that
+  isn't one object, an unknown key, a value of the wrong JSON type, and trailing data are refused.
+- `Settings.Validate`, which refuses settings a run can't take, each refusal naming its key, and
+  every unset required key in one error.
+- `settings.ErrRequest`, which every refusal wraps.
+- `settings.KeyError`, which refuses the values of the keys in its `Keys` for its `Reason`, so a
+  host names its own source for each key; it wraps `ErrRequest`.
+- `settings.Run`, the settings in the library's shapes: the `stages.Options` a host passes
+  `stages.Build`, every option no key covers left at its zero value for the host to set; and the
+  `dispatch.Limits`, `Release`, and `OutputWrites`, as `Puts`, the host passes `dispatch.New` in
+  its `Config`.
+- `Settings.Assemble`, which validates settings and returns their `Run`, each optional key left
+  unset at its default.
+
+### Changed
+
+- `picture.LibreOfficeImage` is `gotenberg/gotenberg:9.10.3-libreoffice`, from 9.10.2-libreoffice,
+  pinned by its multi-arch index digest.
+
 ## [v0.10.0] - 2026-11-27
 
 This release captures each format's own metadata as a record output named `metadata`: an office
@@ -606,7 +649,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.11.0...HEAD
+[v0.11.0]: https://github.com/standards-lab/docproc/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/standards-lab/docproc/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/standards-lab/docproc/compare/v0.8.0...v0.9.0
 [v0.8.0]: https://github.com/standards-lab/docproc/compare/v0.7.0...v0.8.0

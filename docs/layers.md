@@ -34,8 +34,8 @@ The boundaries' pages:
   docs-corpus v0.2.0.
 - [Consumers of structured text](structured-text.md): the rule that every piece of text exists
   once.
-- [docproc's API](api.md): inspection and routing, running the tools, dispatch, content, the
-  index, the event shapes, and the run directory.
+- [docproc's API](api.md): inspection and routing, running the tools, dispatch, settings,
+  content, the index, the event shapes, and the run directory.
 - [The design review](design-review.md): each finding's settled design and disposition.
 
 ## Assumptions

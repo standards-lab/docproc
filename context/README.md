@@ -32,7 +32,8 @@ tasks' measurements of what v1.ai.processing delivers.
   [onenote/doc.go](../onenote/doc.go), [sevenzip/doc.go](../sevenzip/doc.go).
 - **Media** (built): [audio/doc.go](../audio/doc.go), [media/doc.go](../media/doc.go),
   [picture/doc.go](../picture/doc.go), [document/doc.go](../document/doc.go).
-- **Dispatch** (built): [dispatch/doc.go](../dispatch/doc.go), [stages/doc.go](../stages/doc.go).
+- **Dispatch** (built): [dispatch/doc.go](../dispatch/doc.go), [stages/doc.go](../stages/doc.go),
+  [settings/doc.go](../settings/doc.go).
 - **Stores** (built): [dispatch/dispatchtest/doc.go](../dispatch/dispatchtest/doc.go),
   [storage/doc.go](../storage/doc.go), [postgres/doc.go](../postgres/doc.go).
 - **Run directory** (built): [rundir/doc.go](../rundir/doc.go),

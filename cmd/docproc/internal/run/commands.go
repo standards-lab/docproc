@@ -5,14 +5,13 @@ import (
 	"io"
 	"runtime"
 	"slices"
-	"time"
 
 	"github.com/standards-lab/go-cli-sdk"
 	"github.com/standards-lab/go-core/graph"
 
-	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/rundir/schema"
+	"github.com/standards-lab/docproc/settings"
 	"github.com/standards-lab/docproc/stages"
 )
 
@@ -23,14 +22,10 @@ type StageBuilder func(ctx context.Context, opts stages.Options) (stages.Set, er
 // Config is what the run command runs under: the run's bounds, in the library's shapes, the
 // stage builder, and the docproc build that writes the run.
 type Config struct {
-	// Stages are the options the stages are built under; the command adds the routes --exclude
-	// names to their Exclude.
-	Stages stages.Options
-	// Limits are each dispatch's caps, dispatch.Config.Limits.
-	Limits dispatch.Limits
-	// Release bounds a claim's release once a dispatch's context has ended,
-	// dispatch.Config.Release.
-	Release time.Duration
+	// Bounds are the run's bounds: the options the stages are built under, to whose Exclude the
+	// command adds the routes --exclude names, and the Limits, Release, and OutputWrites, as Puts,
+	// each dispatch takes.
+	Bounds settings.Run
 	// Build builds the stages; it is required.
 	Build StageBuilder
 	// Docproc is what writes the run, the manifest's "docproc".
@@ -95,7 +90,7 @@ func command(cfg *graph.Node[Config]) *cli.Command {
 				return err
 			}
 			c := inv.Get(cfg)
-			c.Stages.Exclude = slices.Concat(c.Stages.Exclude, excluded)
+			c.Bounds.Stages.Exclude = slices.Concat(c.Bounds.Stages.Exclude, excluded)
 			r := &runner{cfg: c, w: inv.Stdout, out: out, args: inv.Args, inputs: inputs, workers: workers, report: render}
 			return r.run(ctx)
 		},

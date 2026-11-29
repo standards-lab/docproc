@@ -10,6 +10,18 @@ each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+## [v0.1.9] - 2026-11-28
+
+This release requires the docproc base module at v0.11.0. Its exported API is unchanged.
+
+### Changed
+
+- The module requires the docproc base module at v0.11.0, from v0.10.0, and passes its
+  `dispatchtest.Index` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
+  The base module adds the package `settings`, a run's settings as one JSON object, and moves
+  soffice's image. No stage's identity changes, so a run over the index replays a caller's earlier
+  entries as before. The index itself is unchanged.
+
 ## [v0.1.8] - 2026-11-27
 
 This release requires the docproc base module at v0.10.0. Its exported API is unchanged.
@@ -161,7 +173,8 @@ tier runs on; and pgx v5.13.0, whose `database/sql` driver the host's pool must 
   skipped. The host drives it from a sweeper; the age has no default. A non-positive age and a
   budget below 1 are refused, matching `dispatch.ErrRequest`, and a nil `db` panics.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.8...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.9...HEAD
+[v0.1.9]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.8...postgres/v0.1.9
 [v0.1.8]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.7...postgres/v0.1.8
 [v0.1.7]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.6...postgres/v0.1.7
 [v0.1.6]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.5...postgres/v0.1.6

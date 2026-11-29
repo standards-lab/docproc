@@ -18,8 +18,6 @@ import (
 	"github.com/standards-lab/docproc/cmd/docproc/internal/report"
 )
 
-const puts = 1
-
 type runner struct {
 	cfg     Config
 	w       io.Writer
@@ -31,7 +29,7 @@ type runner struct {
 }
 
 func (r *runner) run(ctx context.Context) error {
-	set, err := r.cfg.Build(ctx, r.cfg.Stages)
+	set, err := r.cfg.Build(ctx, r.cfg.Bounds.Stages)
 	if err != nil {
 		return err
 	}
@@ -101,10 +99,10 @@ func (r *runner) dispatch(ctx context.Context, set stages.Set, rec *recorder) (e
 		Index:   rec.dir.Index(),
 		Content: rec.dir.Content(),
 		Dir:     work,
-		Limits:  r.cfg.Limits,
+		Limits:  r.cfg.Bounds.Limits,
 		Inspect: set.Inspect,
-		Puts:    puts,
-		Release: r.cfg.Release,
+		Puts:    r.cfg.Bounds.OutputWrites,
+		Release: r.cfg.Bounds.Release,
 	})
 	if err != nil {
 		return err
