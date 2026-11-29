@@ -797,6 +797,8 @@ type Options struct { // the zero value wires every route, with no bound
                                 // docproc-onenote, 7zz
     Memory      int64           // tool.Spec.MemoryLimit for every Spec Build builds
     Env         []string        // tool.Spec.Env
+    LibreOfficeExec bool        // soffice on the host through the exec runner, found as soffice;
+                                // false runs it in picture.LibreOfficeImage, found as docker
     Concurrency int             // a PDF's pages and an audio part's windows held; zero is one
     Document    document.ImagesRequest // each stage's request, its own defaults where zero;
     Picture     picture.Request        // a part's own fields (Dir, Path, Kind, Stem) are the

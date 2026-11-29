@@ -55,6 +55,11 @@ type Options struct {
 	Memory int64
 	// Env is added to every exec-run tool's fixed environment, tool.Spec.Env.
 	Env []string
+	// LibreOfficeExec runs soffice on the host through the exec runner, found through the lookup
+	// as soffice, under the bounds every exec-run tool runs under, and docker is never looked up
+	// for it. False runs soffice in picture.LibreOfficeImage through the container runner, found
+	// through the lookup as docker.
+	LibreOfficeExec bool
 	// Concurrency is how many of a PDF's pages and an audio part's windows are held at once,
 	// overriding the Document and Audio requests' own. Zero is 1, one at a time.
 	Concurrency int
@@ -226,6 +231,9 @@ func Build(ctx context.Context, lookup Lookup, opts Options) (Set, error) {
 			continue
 		}
 		sp.MemoryLimit, sp.Env = opts.Memory, slices.Clone(opts.Env)
+		if sp.Program == "soffice" && opts.LibreOfficeExec {
+			sp.image = ""
+		}
 		if sp.stream {
 			sp.Idle = opts.Idle
 		} else {

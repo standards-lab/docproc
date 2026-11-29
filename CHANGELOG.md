@@ -9,6 +9,21 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-11-29
+
+This release lets `stages.Build` run soffice on the host, so a host without a docker socket has the
+office and picture routes. The option's zero value keeps soffice in `picture.LibreOfficeImage`, so
+a host that doesn't set it wires the same stages from the same tools. No stage identity changes,
+`dispatch.Version` stays "1", and the run directory's schema stays "2".
+
+### Added
+
+- `stages.Options.LibreOfficeExec`, which runs soffice on the host through the exec runner, found
+  through the lookup as `soffice`, under the memory bound, the run's own directory, and the fixed
+  environment every exec-run tool runs under; docker is never looked up for it, and soffice's row
+  in `Set.Tools` names its path. False, its zero value, runs soffice in `picture.LibreOfficeImage`
+  through the container runner, found through the lookup as `docker`, as before.
+
 ### Changed
 
 - Each package's unit tests sit in its `test/` directory as an external test package
@@ -676,7 +691,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.12.0...HEAD
+[v0.12.0]: https://github.com/standards-lab/docproc/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/standards-lab/docproc/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/standards-lab/docproc/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/standards-lab/docproc/compare/v0.8.0...v0.9.0

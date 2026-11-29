@@ -14,7 +14,7 @@ tags.
 ## Install
 
 ```sh
-go get github.com/standards-lab/docproc@v0.11.0
+go get github.com/standards-lab/docproc@v0.12.0
 ```
 
 The module's releases are tagged `vX.Y.Z`, and [`CHANGELOG.md`](CHANGELOG.md) states what each
@@ -107,8 +107,13 @@ made fails before the tool starts.
 CVE-2026-14266 in xz's, and 26.03 through 26.06 fix vulnerabilities they don't name. The text stage
 runs no tool.
 
-The container runner runs a tool inside a digest-pinned image through the docker CLI, 20.10 or
-later: `audio.FFmpegImage` for ffmpeg and ffprobe, `picture.LibreOfficeImage` for soffice.
+`stages.Build` runs soffice inside `picture.LibreOfficeImage`, a digest-pinned image, through the
+container runner and the docker CLI, 20.10 or later, which it finds through the lookup as `docker`.
+With `stages.Options.LibreOfficeExec` set, it runs soffice on the host through the exec runner
+instead, found through the lookup as `soffice` under the bounds every exec-run tool runs under, and
+never looks up docker; soffice's row in `Set.Tools` names its path. It runs every other tool,
+ffmpeg and ffprobe among them, through the exec runner alone. `audio.FFmpegImage` is the image
+for a host that builds ffmpeg and ffprobe itself through `tool.NewContainer`.
 
 ### The memory bound
 

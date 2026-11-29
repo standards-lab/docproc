@@ -184,6 +184,65 @@ func TestBuildShim(t *testing.T) {
 	}
 }
 
+func TestBuildLibreOfficeExec(t *testing.T) {
+	t.Parallel()
+	soffice := []route.Route{route.Office, route.VisionConverted}
+	others := slices.DeleteFunc(stages.Routes(), func(r route.Route) bool { return slices.Contains(soffice, r) })
+	for name, c := range map[string]struct {
+		exec   bool
+		looked []string
+		want   dispatch.State
+	}{
+		"on the host":    {exec: true, looked: []string{"magick", "soffice", "docproc-ooxml"}, want: dispatch.Wired},
+		"in a container": {looked: []string{"magick", "docker", "docproc-ooxml"}, want: dispatch.Missing},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			links := map[string]string{
+				"magick":        tooltest.Link(t, t.TempDir(), "magick", stagestest.PictureSettings{Formats: stagestest.PictureListing}),
+				"soffice":       tooltest.Link(t, t.TempDir(), "soffice", struct{}{}),
+				"docproc-ooxml": tooltest.Link(t, t.TempDir(), "docproc-ooxml", stagestest.EnvelopeSettings{}),
+			}
+			var looked []string
+			lookup := func(program string) (string, error) {
+				looked = append(looked, program)
+				if link, ok := links[program]; ok {
+					return link, nil
+				}
+				return "", errors.New("not here")
+			}
+			set, err := stages.Build(t.Context(), lookup, stages.Options{Exclude: others, LibreOfficeExec: c.exec})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(looked, c.looked) {
+				t.Errorf("looked up %q, want %q", looked, c.looked)
+			}
+			for _, r := range soffice {
+				row := set.Rows[slices.Index(stages.Routes(), r)]
+				_, wired := set.Stages[r]
+				if row.State != c.want || wired != (c.want == dispatch.Wired) {
+					t.Errorf("%s: %s, %q, wired %t; want %s", r, row.State, row.Reason, wired, c.want)
+				}
+				if c.want == dispatch.Missing && !strings.Contains(row.Reason, "soffice: docker not found") {
+					t.Errorf("%s: reason %q, want docker not found", r, row.Reason)
+				}
+			}
+			for _, tl := range set.Tools {
+				if tl.Program != "soffice" {
+					continue
+				}
+				if c.exec && (tl.From != links["soffice"] || tl.Err != nil || tl.Version == "") {
+					t.Errorf("soffice %+v: want it built from %s", tl, links["soffice"])
+				}
+				if !c.exec && (tl.From != "" || tl.Err == nil) {
+					t.Errorf("soffice %+v: want docker not found", tl)
+				}
+			}
+		})
+	}
+}
+
 func TestBuildRefuses(t *testing.T) {
 	t.Parallel()
 	lookup := func(program string) (string, error) {
