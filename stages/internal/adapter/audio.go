@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"cmp"
@@ -15,27 +15,32 @@ import (
 
 const audioVersion = "2"
 
-type audioConfig struct {
+// AudioConfig is what [NewAudioStage] builds the audio stage over: Splitter is required; Version is
+// its tools' version lines; Request is every part's windows' request; and Memory is the tools'
+// memory bound in bytes, zero for none.
+type AudioConfig struct {
 	Splitter *audio.Splitter
 	Version  string
 	Request  audio.Request
 	Memory   int64
 }
 
-type audioStage struct {
+// AudioStage is the audio stage, route.Audio's: windows from one decode, then the plan record.
+type AudioStage struct {
 	splitter *audio.Splitter
 	request  audio.Request
 	memory   int64
 	id       dispatch.Identity
 }
 
-func newAudioStage(cfg audioConfig) *audioStage {
+// NewAudioStage returns the audio stage over cfg, panicking on a nil Splitter.
+func NewAudioStage(cfg AudioConfig) *AudioStage {
 	if cfg.Splitter == nil {
-		panic("stages: audioConfig.Splitter is nil")
+		panic("stages: AudioConfig.Splitter is nil")
 	}
 	req := cfg.Request
 	req.Dir = ""
-	return &audioStage{splitter: cfg.Splitter, request: req, memory: cfg.Memory, id: identity("audio", cfg.Version, struct {
+	return &AudioStage{splitter: cfg.Splitter, request: req, memory: cfg.Memory, id: identity("audio", cfg.Version, struct {
 		Stage   string        `json:"stage"`
 		Request audio.Request `json:"request"`
 	}{audioVersion, resolvedAudio(req)})}
@@ -58,9 +63,11 @@ func resolvedAudio(req audio.Request) audio.Request {
 	return r
 }
 
-func (s *audioStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity, its request resolved.
+func (s *AudioStage) Identity() dispatch.Identity { return s.id }
 
-func (s *audioStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Prepare prepares p, an audio part, into dir.
+func (s *AudioStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		req := s.request
 		req.Dir = dir
@@ -69,7 +76,7 @@ func (s *audioStage) Prepare(ctx context.Context, p dispatch.Part, dir string) i
 			if err != nil {
 				err = fmt.Errorf("audio stage: %w", err)
 				if cut == 0 {
-					yield(dispatch.Item{}, partErr(ctx, err, s.memory))
+					yield(dispatch.Item{}, PartErr(ctx, err, s.memory))
 					return
 				}
 				warning, runErr := unitWarning(ctx, "ffmpeg", "window "+strconv.Itoa(cut), err, s.memory)

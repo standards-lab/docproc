@@ -15,12 +15,12 @@ import (
 
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/sevenzip"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 func capDispatcher(t *testing.T, limit int64) (*dispatch.Dispatcher, string) {
 	t.Helper()
-	d, _, work := archiveDispatcherLimited(t, stages.ArchiveConfig{}, dispatch.Limits{Bytes: limit})
+	d, _, work := archiveDispatcherLimited(t, adapter.ArchiveConfig{}, dispatch.Limits{Bytes: limit})
 	return d, work
 }
 
@@ -177,7 +177,7 @@ func TestZstdBytesCap(t *testing.T) {
 	}
 	limit := info.Size() + 4*mib
 	seven := &endless{}
-	d, _, work := archiveDispatcherLimited(t, stages.ArchiveConfig{SevenZip: seven}, dispatch.Limits{Bytes: limit})
+	d, _, work := archiveDispatcherLimited(t, adapter.ArchiveConfig{SevenZip: seven}, dispatch.Limits{Bytes: limit})
 	events := dispatchAll(t, d, stream, noFilesAt(t, work))
 	wantSteps(t, events, []step{{"endless", 1, dispatch.Limited}, {"endless.zst", 0, dispatch.Prepared}})
 	wantLimited(t, events[0], "zstd content endless", limit)

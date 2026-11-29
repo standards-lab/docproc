@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"bufio"
@@ -51,7 +51,8 @@ type textStage struct {
 	id dispatch.Identity
 }
 
-func newTextStage() *textStage {
+// NewTextStage returns the text stage, route.Text's: text decoded to UTF-8.
+func NewTextStage() dispatch.Stage {
 	hash, err := dispatch.HashConfig(struct {
 		Adapter string `json:"adapter"`
 	}{textVersion})

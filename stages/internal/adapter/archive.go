@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"context"
@@ -29,14 +29,19 @@ type sevenZipReader interface {
 	Extract(ctx context.Context, req sevenzip.ExtractRequest, w io.Writer) error
 }
 
-type archiveConfig struct {
+// ArchiveConfig is what [NewArchiveStage] builds the archive stage over: SevenZip is required;
+// Version is its tool's version line; Inspect gives the bomb rule, Entries, and Policy; and Memory
+// is the tool's memory bound in bytes, zero for none.
+type ArchiveConfig struct {
 	SevenZip sevenZipReader
 	Version  string
 	Inspect  inspect.Options
 	Memory   int64
 }
 
-type archiveStage struct {
+// ArchiveStage is the archive stage, route.Archive's: each entry of an archive or compressed
+// stream found, or an unread child.
+type ArchiveStage struct {
 	bomb     inspect.BombRule
 	opts     inspect.Options
 	sevenZip sevenZipReader
@@ -44,12 +49,13 @@ type archiveStage struct {
 	id       dispatch.Identity
 }
 
-func newArchiveStage(cfg archiveConfig) *archiveStage {
+// NewArchiveStage returns the archive stage over cfg, panicking on a nil SevenZip.
+func NewArchiveStage(cfg ArchiveConfig) *ArchiveStage {
 	if cfg.SevenZip == nil {
-		panic("stages: archiveConfig.SevenZip is nil")
+		panic("stages: ArchiveConfig.SevenZip is nil")
 	}
 	bomb := cfg.Inspect.Bomb()
-	return &archiveStage{
+	return &ArchiveStage{
 		bomb: bomb, opts: cfg.Inspect, sevenZip: cfg.SevenZip, memory: cfg.Memory,
 		id: identity("archive", cfg.Version, struct {
 			Bomb    inspect.BombRule `json:"bomb"`
@@ -58,11 +64,14 @@ func newArchiveStage(cfg archiveConfig) *archiveStage {
 	}
 }
 
-func (s *archiveStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity, its bomb rule and Entries hashed.
+func (s *ArchiveStage) Identity() dispatch.Identity { return s.id }
 
-func (s *archiveStage) UntrustedWhere() {}
+// UntrustedWhere marks the stage's found parts' Where as named by the content.
+func (s *ArchiveStage) UntrustedWhere() {}
 
-func (s *archiveStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Prepare prepares p, an archive or compressed stream, into dir.
+func (s *ArchiveStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		ctx := withWriteCap(ctx)
 		switch p.ContentType.Kind {
@@ -107,7 +116,7 @@ func flagged(where, name string, typ inspect.EntryType, flags []inspect.Flag) di
 	return unread(where, name, dispatch.Quarantined, reason, flags...)
 }
 
-func (s *archiveStage) bombChild(where, name, what string, written, whole uint64) dispatch.Item {
+func (s *ArchiveStage) bombChild(where, name, what string, written, whole uint64) dispatch.Item {
 	return unread(where, name, dispatch.Quarantined, "past the bomb rule as written", inspect.Flag{
 		Check: inspect.ArchiveBomb, Class: inspect.Unsafe,
 		Evidence: fmt.Sprintf("%s: %d bytes written from %d, %.0f:1; past %d bytes and %g:1",
@@ -147,7 +156,7 @@ func copyFrom(r io.Reader) func(io.Writer) error {
 	}
 }
 
-func (s *archiveStage) extract(ctx context.Context, fill func(io.Writer) error, dir string, compressed uint64,
+func (s *ArchiveStage) extract(ctx context.Context, fill func(io.Writer) error, dir string, compressed uint64,
 	whole func(w *bombWriter, fillErr error) error,
 ) (path string, written uint64, why, err error) {
 	return writeBySum(ctx, "archive stage", s.bomb, fill, dir, compressed, whole)

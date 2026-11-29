@@ -19,7 +19,7 @@ import (
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/inspect"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 var inspectFixtures = filepath.Join("..", "inspect", "testdata")
@@ -96,22 +96,22 @@ func (c *counting) Prepare(ctx context.Context, p dispatch.Part, dir string) ite
 	return c.Stage.Prepare(ctx, p, dir)
 }
 
-func testArchiveStage(t *testing.T, opts inspect.Options) *stages.ArchiveStage {
+func testArchiveStage(t *testing.T, opts inspect.Options) *adapter.ArchiveStage {
 	t.Helper()
-	return stages.NewArchiveStage(stages.ArchiveConfig{SevenZip: &fakeSevenZip{}, Version: "7-Zip (z) 26.06 (x64)", Inspect: opts})
+	return adapter.NewArchiveStage(adapter.ArchiveConfig{SevenZip: &fakeSevenZip{}, Version: "7-Zip (z) 26.06 (x64)", Inspect: opts})
 }
 
 func archiveDispatcher(t *testing.T, opts inspect.Options) (*dispatch.Dispatcher, *counting, string) {
 	t.Helper()
-	return archiveDispatcherWith(t, stages.ArchiveConfig{Inspect: opts})
+	return archiveDispatcherWith(t, adapter.ArchiveConfig{Inspect: opts})
 }
 
-func archiveDispatcherWith(t *testing.T, cfg stages.ArchiveConfig) (*dispatch.Dispatcher, *counting, string) {
+func archiveDispatcherWith(t *testing.T, cfg adapter.ArchiveConfig) (*dispatch.Dispatcher, *counting, string) {
 	t.Helper()
 	return archiveDispatcherLimited(t, cfg, dispatch.Limits{})
 }
 
-func archiveDispatcherLimited(t *testing.T, cfg stages.ArchiveConfig, limits dispatch.Limits) (*dispatch.Dispatcher, *counting, string) {
+func archiveDispatcherLimited(t *testing.T, cfg adapter.ArchiveConfig, limits dispatch.Limits) (*dispatch.Dispatcher, *counting, string) {
 	t.Helper()
 	if cfg.SevenZip == nil {
 		cfg.SevenZip = &fakeSevenZip{}
@@ -119,7 +119,7 @@ func archiveDispatcherLimited(t *testing.T, cfg stages.ArchiveConfig, limits dis
 	if cfg.Version == "" {
 		cfg.Version = "7-Zip (z) 26.06 (x64)"
 	}
-	s := stages.NewArchiveStage(cfg)
+	s := adapter.NewArchiveStage(cfg)
 	zs := &counting{Stage: s}
 	work := t.TempDir()
 	d, err := dispatch.New(dispatch.Config{
@@ -282,7 +282,7 @@ func TestZipUnsafeNames(t *testing.T) {
 func TestArchiveIdentity(t *testing.T) {
 	id := func(opts inspect.Options) dispatch.Identity {
 		t.Helper()
-		return stages.NewArchiveStage(stages.ArchiveConfig{SevenZip: &fakeSevenZip{}, Version: "7-Zip (z) 26.06 (x64)", Inspect: opts}).Identity()
+		return adapter.NewArchiveStage(adapter.ArchiveConfig{SevenZip: &fakeSevenZip{}, Version: "7-Zip (z) 26.06 (x64)", Inspect: opts}).Identity()
 	}
 	base := id(inspect.Options{})
 	if base.Name != "archive" || base.Version != "7-Zip (z) 26.06 (x64)" || len(base.Config) != 64 {

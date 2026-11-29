@@ -30,6 +30,7 @@ import (
 	"github.com/standards-lab/docproc/picture"
 	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -54,7 +55,7 @@ func builtSet(t *testing.T, opts stages.Options) stages.Set {
 	return set
 }
 
-func pdfStage(t *testing.T, prep *document.Preparer, gs *tool.Tool, opts inspect.Options) *stages.DocumentStage {
+func pdfStage(t *testing.T, prep *document.Preparer, gs *tool.Tool, opts inspect.Options) *adapter.DocumentStage {
 	t.Helper()
 	qt, dt, it := pinned(t, document.QPDFSpec()), pinned(t, document.PDFDetachSpec()), pinned(t, document.PDFInfoSpec())
 	q, err := document.NewQPDF(document.Config{QPDF: qt})
@@ -69,8 +70,8 @@ func pdfStage(t *testing.T, prep *document.Preparer, gs *tool.Tool, opts inspect
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := stages.NewDocumentStage(stages.DocumentConfig{
-		Preparer: prep, Version: stages.Versions(gs, qt, dt, it), Request: document.ImagesRequest{Text: true, Concurrency: 2},
+	s := adapter.NewDocumentStage(adapter.DocumentConfig{
+		Preparer: prep, Version: adapter.Versions(gs, qt, dt, it), Request: document.ImagesRequest{Text: true, Concurrency: 2},
 		QPDF: q, PDFDetach: detach, PDFInfo: info, Inspect: opts,
 	})
 	return s
@@ -276,7 +277,7 @@ func TestBuiltIdentities(t *testing.T) {
 	for _, tl := range set.Tools {
 		lines[tl.Program] = tl.Version
 	}
-	for r, needs := range stages.Needs() {
+	for r, needs := range adapter.Needs() {
 		row := set.Rows[slices.IndexFunc(set.Rows, func(row dispatch.Row) bool { return row.Route == r })]
 		var want []string
 		for _, program := range needs {
@@ -770,7 +771,7 @@ func hostPictures(t *testing.T) (*picture.Converter, *tool.Tool, *tool.Tool) {
 	return c, lo, mg
 }
 
-func testOfficeStage(t *testing.T) *stages.OfficeStage {
+func testOfficeStage(t *testing.T) *adapter.OfficeStage {
 	t.Helper()
 	tl := pinned(t, office.OfficeSpec())
 	pc, lo, mg := hostPictures(t)
@@ -778,14 +779,14 @@ func testOfficeStage(t *testing.T) *stages.OfficeStage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := stages.NewOfficeStage(stages.OfficeConfig{Converter: c, Version: stages.Versions(tl, lo, mg)})
+	s := adapter.NewOfficeStage(adapter.OfficeConfig{Converter: c, Version: adapter.Versions(tl, lo, mg)})
 	return s
 }
 
-func testPictureStage(t *testing.T) *stages.PictureStage {
+func testPictureStage(t *testing.T) *adapter.PictureStage {
 	t.Helper()
 	pc, lo, mg := hostPictures(t)
-	s := stages.NewPictureStage(stages.PictureConfig{Converter: pc, EXIF: hostEXIF(t, mg), Version: stages.Versions(mg, lo)})
+	s := adapter.NewPictureStage(adapter.PictureConfig{Converter: pc, EXIF: hostEXIF(t, mg), Version: adapter.Versions(mg, lo)})
 	return s
 }
 
@@ -798,31 +799,31 @@ func hostEXIF(t *testing.T, mg *tool.Tool) *picture.EXIFReader {
 	return r
 }
 
-func testVisionStage(t *testing.T) *stages.VisionStage {
+func testVisionStage(t *testing.T) *adapter.VisionStage {
 	t.Helper()
 	mg := pinned(t, picture.MagickSpec())
-	return stages.NewVisionStage(stages.VisionConfig{EXIF: hostEXIF(t, mg), Version: stages.Versions(mg)})
+	return adapter.NewVisionStage(adapter.VisionConfig{EXIF: hostEXIF(t, mg), Version: adapter.Versions(mg)})
 }
 
-func testEmailStage(t *testing.T) *stages.EmailStage {
+func testEmailStage(t *testing.T) *adapter.EmailStage {
 	t.Helper()
 	tl := pinned(t, email.MailSpec())
 	r, err := email.NewReader(email.Config{Mail: tl})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := stages.NewEmailStage(stages.EmailConfig{Reader: r, Version: stages.Versions(tl)})
+	s := adapter.NewEmailStage(adapter.EmailConfig{Reader: r, Version: adapter.Versions(tl)})
 	return s
 }
 
-func testOnenoteStage(t *testing.T) *stages.OneNoteStage {
+func testOnenoteStage(t *testing.T) *adapter.OneNoteStage {
 	t.Helper()
 	tl := pinned(t, onenote.OneNoteSpec())
 	r, err := onenote.NewReader(onenote.Config{OneNote: tl})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := stages.NewOneNoteStage(stages.OneNoteConfig{Reader: r, Version: stages.Versions(tl)})
+	s := adapter.NewOneNoteStage(adapter.OneNoteConfig{Reader: r, Version: adapter.Versions(tl)})
 	return s
 }
 

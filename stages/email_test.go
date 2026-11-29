@@ -10,11 +10,11 @@ import (
 	"github.com/standards-lab/docproc/email"
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
-func standinEmailStage(t *testing.T, s onenoteSettings) *stages.EmailStage {
+func standinEmailStage(t *testing.T, s onenoteSettings) *adapter.EmailStage {
 	t.Helper()
 	spec := email.MailSpec()
 	spec.Program = tooltest.Link(t, t.TempDir(), "docproc-mail", s)
@@ -26,7 +26,7 @@ func standinEmailStage(t *testing.T, s onenoteSettings) *stages.EmailStage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return stages.NewEmailStage(stages.EmailConfig{Reader: r, Version: stages.Versions(tl)})
+	return adapter.NewEmailStage(adapter.EmailConfig{Reader: r, Version: adapter.Versions(tl)})
 }
 
 func TestEmailStageThreading(t *testing.T) {

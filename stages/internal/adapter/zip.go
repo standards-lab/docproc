@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"archive/zip"
@@ -24,7 +24,7 @@ var zipDecompressors = map[uint16]zip.Decompressor{
 	zipBzip2:    func(r io.Reader) io.ReadCloser { return io.NopCloser(bzip2.NewReader(r)) },
 }
 
-func (s *archiveStage) zip(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) zip(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
 	zr, err := zip.OpenReader(p.Path)
 	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
 		if _, ok := errors.AsType[*fs.PathError](err); !ok {
@@ -61,7 +61,7 @@ func (s *archiveStage) zip(ctx context.Context, p dispatch.Part, dir string, yie
 	}
 }
 
-func (s *archiveStage) zipEntry(ctx context.Context, archive string, f *zip.File, dir string) (dispatch.Item, error) {
+func (s *ArchiveStage) zipEntry(ctx context.Context, archive string, f *zip.File, dir string) (dispatch.Item, error) {
 	where := "zip entry " + f.Name
 	typ := inspect.FileEntry
 	if f.Mode()&fs.ModeSymlink != 0 {
@@ -82,7 +82,7 @@ func (s *archiveStage) zipEntry(ctx context.Context, archive string, f *zip.File
 	return dispatch.PartItem(dispatch.Found{Path: path, Name: f.Name, Where: where}), nil
 }
 
-func (s *archiveStage) zipWrite(ctx context.Context, archive string, f *zip.File, dir string) (path string, written uint64, why, err error) {
+func (s *ArchiveStage) zipWrite(ctx context.Context, archive string, f *zip.File, dir string) (path string, written uint64, why, err error) {
 	var fill func(io.Writer) error
 	switch decompress, standard := zipDecompressors[f.Method]; {
 	case f.Method == zip.Store || standard:

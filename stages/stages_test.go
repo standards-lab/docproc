@@ -18,6 +18,7 @@ import (
 	"github.com/standards-lab/docproc/picture"
 	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 func TestParseRoutes(t *testing.T) {
@@ -213,22 +214,24 @@ func TestBuildRefuses(t *testing.T) {
 func TestStagesPanic(t *testing.T) {
 	t.Parallel()
 	for want, build := range map[string]func(){
-		"stages: documentConfig.Preparer is nil": func() { stages.NewDocumentStage(stages.DocumentConfig{Version: "gs"}) },
-		"stages: documentConfig.QPDF is nil":     func() { stages.NewDocumentStage(stages.DocumentConfig{Preparer: &document.Preparer{}, Version: "gs"}) },
-		"stages: documentConfig.PDFDetach is nil": func() {
-			stages.NewDocumentStage(stages.DocumentConfig{Preparer: &document.Preparer{}, QPDF: &fakeQPDF{}})
+		"stages: DocumentConfig.Preparer is nil": func() { adapter.NewDocumentStage(adapter.DocumentConfig{Version: "gs"}) },
+		"stages: DocumentConfig.QPDF is nil": func() {
+			adapter.NewDocumentStage(adapter.DocumentConfig{Preparer: &document.Preparer{}, Version: "gs"})
 		},
-		"stages: documentConfig.PDFInfo is nil": func() {
-			stages.NewDocumentStage(stages.DocumentConfig{Preparer: &document.Preparer{}, QPDF: &fakeQPDF{}, PDFDetach: &fakeDetach{}})
+		"stages: DocumentConfig.PDFDetach is nil": func() {
+			adapter.NewDocumentStage(adapter.DocumentConfig{Preparer: &document.Preparer{}, QPDF: &fakeQPDF{}})
 		},
-		"stages: officeConfig.Converter is nil":  func() { stages.NewOfficeStage(stages.OfficeConfig{Version: "x"}) },
-		"stages: pictureConfig.Converter is nil": func() { stages.NewPictureStage(stages.PictureConfig{Version: "x"}) },
-		"stages: emailConfig.Reader is nil":      func() { stages.NewEmailStage(stages.EmailConfig{Version: "x"}) },
-		"stages: onenoteConfig.Reader is nil":    func() { stages.NewOneNoteStage(stages.OneNoteConfig{Version: "x"}) },
-		"stages: archiveConfig.SevenZip is nil":  func() { stages.NewArchiveStage(stages.ArchiveConfig{Version: "x"}) },
-		"stages: audioConfig.Splitter is nil":    func() { stages.NewAudioStage(stages.AudioConfig{Version: "x"}) },
-		"stages: videoConfig.Streamer is nil":    func() { stages.NewVideoStage(stages.VideoConfig{Version: "x"}) },
-		"stages: archive stage: no version":      func() { stages.NewArchiveStage(stages.ArchiveConfig{SevenZip: &fakeSevenZip{}}) },
+		"stages: DocumentConfig.PDFInfo is nil": func() {
+			adapter.NewDocumentStage(adapter.DocumentConfig{Preparer: &document.Preparer{}, QPDF: &fakeQPDF{}, PDFDetach: &fakeDetach{}})
+		},
+		"stages: OfficeConfig.Converter is nil":  func() { adapter.NewOfficeStage(adapter.OfficeConfig{Version: "x"}) },
+		"stages: PictureConfig.Converter is nil": func() { adapter.NewPictureStage(adapter.PictureConfig{Version: "x"}) },
+		"stages: EmailConfig.Reader is nil":      func() { adapter.NewEmailStage(adapter.EmailConfig{Version: "x"}) },
+		"stages: OneNoteConfig.Reader is nil":    func() { adapter.NewOneNoteStage(adapter.OneNoteConfig{Version: "x"}) },
+		"stages: ArchiveConfig.SevenZip is nil":  func() { adapter.NewArchiveStage(adapter.ArchiveConfig{Version: "x"}) },
+		"stages: AudioConfig.Splitter is nil":    func() { adapter.NewAudioStage(adapter.AudioConfig{Version: "x"}) },
+		"stages: VideoConfig.Streamer is nil":    func() { adapter.NewVideoStage(adapter.VideoConfig{Version: "x"}) },
+		"stages: archive stage: no version":      func() { adapter.NewArchiveStage(adapter.ArchiveConfig{SevenZip: &fakeSevenZip{}}) },
 	} {
 		wantPanic(t, want, build)
 	}

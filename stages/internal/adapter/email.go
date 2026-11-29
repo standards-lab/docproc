@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"cmp"
@@ -18,32 +18,39 @@ import (
 
 const emailVersion = "2"
 
-type emailConfig struct {
+// EmailConfig is what [NewEmailStage] builds the email stage over: Reader is required; Version is
+// its tool's version line; and Memory is the tool's memory bound in bytes, zero for none.
+type EmailConfig struct {
 	Reader  *email.Reader
 	Version string
 	Memory  int64
 }
 
-type emailStage struct {
+// EmailStage is the email stage, route.Nested's: docproc-mail's records, each message's Markdown,
+// and its attachments and media found.
+type EmailStage struct {
 	reader *email.Reader
 	memory int64
 	id     dispatch.Identity
 }
 
-func newEmailStage(cfg emailConfig) *emailStage {
+// NewEmailStage returns the email stage over cfg, panicking on a nil Reader.
+func NewEmailStage(cfg EmailConfig) *EmailStage {
 	if cfg.Reader == nil {
-		panic("stages: emailConfig.Reader is nil")
+		panic("stages: EmailConfig.Reader is nil")
 	}
-	return &emailStage{reader: cfg.Reader, memory: cfg.Memory, id: identity("email", cfg.Version, struct {
+	return &EmailStage{reader: cfg.Reader, memory: cfg.Memory, id: identity("email", cfg.Version, struct {
 		Stage   string        `json:"stage"`
 		Schema  string        `json:"schema"`
 		Request email.Request `json:"request"`
 	}{emailVersion, cli.Schema, email.Request{}})}
 }
 
-func (s *emailStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity.
+func (s *EmailStage) Identity() dispatch.Identity { return s.id }
 
-func (s *emailStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Prepare prepares p, a mailbox or message, into dir.
+func (s *EmailStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		media := filepath.Join(dir, "media")
 		if err := os.Mkdir(media, 0o700); err != nil {
@@ -53,7 +60,7 @@ func (s *emailStage) Prepare(ctx context.Context, p dispatch.Part, dir string) i
 		w := emailWalk{stash: stash{dir: dir}, folders: map[uint64][]string{}, yield: yield}
 		for rec, err := range s.reader.Read(ctx, email.Request{Input: p.Path, Media: media, After: p.After}) {
 			if err != nil {
-				yield(dispatch.Item{}, partErr(ctx, fmt.Errorf("email stage: %w", err), s.memory))
+				yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("email stage: %w", err), s.memory))
 				return
 			}
 			if err := w.record(rec); err != nil {

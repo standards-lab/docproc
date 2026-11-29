@@ -18,7 +18,7 @@ import (
 	"github.com/standards-lab/docproc/media"
 	"github.com/standards-lab/docproc/metadata"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -127,7 +127,7 @@ func TestVideoStageReal(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			stage := stages.NewVideoStage(stages.VideoConfig{Streamer: s, Version: stages.Versions(ffmpeg, ffprobe)})
+			stage := adapter.NewVideoStage(adapter.VideoConfig{Streamer: s, Version: adapter.Versions(ffmpeg, ffprobe)})
 			wantFrames, wantWindows := streamed(t, s, path)
 
 			d := newDispatcher(t, dispatch.Stages{route.Video: stage}, dispatch.NewMemoryIndex(0))

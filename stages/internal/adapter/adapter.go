@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	jsonv2 "encoding/json/v2"
@@ -11,12 +11,31 @@ import (
 
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/inspect"
+	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/tool"
 )
 
 const adapterVersion = "7"
 
-func versions(tools ...*tool.Tool) string {
+// Needs returns the programs each route's stage requires, in the order its Version lists their
+// version lines; route.Text's requires none.
+func Needs() map[route.Route][]string {
+	return map[route.Route][]string{
+		route.Document:        {"gs", "qpdf", "pdfdetach", "pdftotext", "pdfinfo"},
+		route.Office:          {"docproc-ooxml", "soffice", "magick"},
+		route.VisionConverted: {"magick", "soffice"},
+		route.Vision:          {"magick"},
+		route.Nested:          {"docproc-mail"},
+		route.OneNote:         {"docproc-onenote"},
+		route.Archive:         {"7zz"},
+		route.Audio:           {"ffmpeg", "ffprobe"},
+		route.Video:           {"ffmpeg", "ffprobe"},
+		route.Text:            nil,
+	}
+}
+
+// Versions joins tools' version lines, a stage's Version.
+func Versions(tools ...*tool.Tool) string {
 	lines := make([]string, len(tools))
 	for i, t := range tools {
 		lines[i] = t.VersionLine()

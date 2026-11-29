@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"context"
@@ -15,14 +15,19 @@ import (
 
 const videoVersion = "2"
 
-type videoConfig struct {
+// VideoConfig is what [NewVideoStage] builds the video stage over: Streamer is required; Version is
+// its tools' version lines; Request is every part's windows' and frames' request; and Memory is the
+// tools' memory bound in bytes, zero for none.
+type VideoConfig struct {
 	Streamer *media.Streamer
 	Version  string
 	Request  media.Request
 	Memory   int64
 }
 
-type videoStage struct {
+// VideoStage is the video stage, route.Video's: the plan record, then frames and windows from one
+// ffmpeg run.
+type VideoStage struct {
 	streamer *media.Streamer
 	request  media.Request
 	plan     media.VideoPlan
@@ -30,9 +35,10 @@ type videoStage struct {
 	id       dispatch.Identity
 }
 
-func newVideoStage(cfg videoConfig) *videoStage {
+// NewVideoStage returns the video stage over cfg, panicking on a nil Streamer.
+func NewVideoStage(cfg VideoConfig) *VideoStage {
 	if cfg.Streamer == nil {
-		panic("stages: videoConfig.Streamer is nil")
+		panic("stages: VideoConfig.Streamer is nil")
 	}
 	req := cfg.Request
 	plan, err := req.Plan()
@@ -40,7 +46,7 @@ func newVideoStage(cfg videoConfig) *videoStage {
 		panic(err)
 	}
 	req.Dir = ""
-	return &videoStage{
+	return &VideoStage{
 		streamer: cfg.Streamer, request: req, plan: plan, memory: cfg.Memory,
 		id: identity("video", cfg.Version, struct {
 			Stage   string          `json:"stage"`
@@ -49,9 +55,11 @@ func newVideoStage(cfg videoConfig) *videoStage {
 	}
 }
 
-func (s *videoStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity, its request resolved.
+func (s *VideoStage) Identity() dispatch.Identity { return s.id }
 
-func (s *videoStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Prepare prepares p, a video part, into dir.
+func (s *VideoStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		src := filepath.Join(dir, "source")
 		if err := linkOrCopy(p.Path, src); err != nil {
@@ -75,7 +83,7 @@ func (s *videoStage) Prepare(ctx context.Context, p dispatch.Part, dir string) i
 			if err != nil {
 				err = fmt.Errorf("video stage: %w", err)
 				if !planned {
-					yield(dispatch.Item{}, partErr(ctx, err, s.memory))
+					yield(dispatch.Item{}, PartErr(ctx, err, s.memory))
 					return
 				}
 				warning, runErr := unitWarning(ctx, "ffmpeg", "stream", err, s.memory)

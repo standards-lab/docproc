@@ -15,7 +15,7 @@ import (
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/metadata"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -48,8 +48,8 @@ func TestAudioStageReal(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			stage := stages.NewAudioStage(stages.AudioConfig{
-				Splitter: s, Version: stages.Versions(ffmpeg, ffprobe), Request: audio.Request{Concurrency: 2},
+			stage := adapter.NewAudioStage(adapter.AudioConfig{
+				Splitter: s, Version: adapter.Versions(ffmpeg, ffprobe), Request: audio.Request{Concurrency: 2},
 			})
 			path, err := filepath.Abs(speechFixture)
 			if err != nil {
@@ -128,8 +128,8 @@ func TestAudioStageMetadataReal(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			stage := stages.NewAudioStage(stages.AudioConfig{
-				Splitter: s, Version: stages.Versions(ffmpeg, ffprobe), Request: audio.Request{Concurrency: 2},
+			stage := adapter.NewAudioStage(adapter.AudioConfig{
+				Splitter: s, Version: adapter.Versions(ffmpeg, ffprobe), Request: audio.Request{Concurrency: 2},
 			})
 			path, err := filepath.Abs(taggedMP3)
 			if err != nil {

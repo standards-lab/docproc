@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"cmp"
@@ -16,7 +16,9 @@ import (
 	"github.com/standards-lab/docproc/onenote"
 )
 
-type onenoteConfig struct {
+// OneNoteConfig is what [NewOneNoteStage] builds the onenote stage over: Reader is required;
+// Version is its tool's version line; and Memory is the tool's memory bound in bytes, zero for none.
+type OneNoteConfig struct {
 	Reader  *onenote.Reader
 	Version string
 	Memory  int64
@@ -24,25 +26,30 @@ type onenoteConfig struct {
 
 var onenoteRequest = onenote.Request{FileOnly: true}
 
-type onenoteStage struct {
+// OneNoteStage is the onenote stage, route.OneNote's: docproc-onenote's records, each page's
+// Markdown, and its media found.
+type OneNoteStage struct {
 	reader *onenote.Reader
 	memory int64
 	id     dispatch.Identity
 }
 
-func newOneNoteStage(cfg onenoteConfig) *onenoteStage {
+// NewOneNoteStage returns the onenote stage over cfg, panicking on a nil Reader.
+func NewOneNoteStage(cfg OneNoteConfig) *OneNoteStage {
 	if cfg.Reader == nil {
-		panic("stages: onenoteConfig.Reader is nil")
+		panic("stages: OneNoteConfig.Reader is nil")
 	}
-	return &onenoteStage{reader: cfg.Reader, memory: cfg.Memory, id: identity("onenote", cfg.Version, struct {
+	return &OneNoteStage{reader: cfg.Reader, memory: cfg.Memory, id: identity("onenote", cfg.Version, struct {
 		Schema  string          `json:"schema"`
 		Request onenote.Request `json:"request"`
 	}{cli.Schema, onenoteRequest})}
 }
 
-func (s *onenoteStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity.
+func (s *OneNoteStage) Identity() dispatch.Identity { return s.id }
 
-func (s *onenoteStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Prepare prepares p, a OneNote section, into dir.
+func (s *OneNoteStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		media := filepath.Join(dir, "media")
 		if err := os.Mkdir(media, 0o700); err != nil {
@@ -54,7 +61,7 @@ func (s *onenoteStage) Prepare(ctx context.Context, p dispatch.Part, dir string)
 		req.Input, req.Media = p.Path, media
 		for rec, err := range s.reader.Read(ctx, req) {
 			if err != nil {
-				yield(dispatch.Item{}, partErr(ctx, fmt.Errorf("onenote stage: %w", err), s.memory))
+				yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("onenote stage: %w", err), s.memory))
 				return
 			}
 			if err := w.record(rec); err != nil {

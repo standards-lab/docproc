@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"context"
@@ -43,7 +43,7 @@ func listedType(e sevenzip.Entry) (inspect.EntryType, string) {
 	return inspect.FileEntry, ""
 }
 
-func (s *archiveStage) listedChecks(p dispatch.Part, entries []inspect.Listed, yield func(dispatch.Item, error) bool) bool {
+func (s *ArchiveStage) listedChecks(p dispatch.Part, entries []inspect.Listed, yield func(dispatch.Item, error) bool) bool {
 	rep, err := inspect.CheckListing(p.ContentType.Kind, p.Size, entries, s.opts)
 	if err != nil {
 		yield(dispatch.Item{}, fmt.Errorf("archive stage: %w", err))
@@ -57,18 +57,18 @@ func (s *archiveStage) listedChecks(p dispatch.Part, entries []inspect.Listed, y
 	return true
 }
 
-func (s *archiveStage) list(ctx context.Context, p dispatch.Part, k sevenZipKind) (sevenzip.Listing, error) {
+func (s *ArchiveStage) list(ctx context.Context, p dispatch.Part, k sevenZipKind) (sevenzip.Listing, error) {
 	l, err := s.sevenZip.List(ctx, sevenzip.ListRequest{Path: p.Path, Kind: p.ContentType.Kind, Entries: s.opts.Entries})
 	switch {
 	case errors.Is(err, sevenzip.ErrEncrypted):
 		return l, fmt.Errorf("archive stage: %s whose headers are encrypted: %w: %w", k.what, dispatch.ErrEncrypted, err)
 	case err != nil:
-		return l, partErr(ctx, fmt.Errorf("archive stage: %w", err), s.memory)
+		return l, PartErr(ctx, fmt.Errorf("archive stage: %w", err), s.memory)
 	}
 	return l, nil
 }
 
-func (s *archiveStage) listed(ctx context.Context, p dispatch.Part, dir string, k sevenZipKind, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) listed(ctx context.Context, p dispatch.Part, dir string, k sevenZipKind, yield func(dispatch.Item, error) bool) {
 	l, err := s.list(ctx, p, k)
 	if err != nil {
 		yield(dispatch.Item{}, err)
@@ -85,7 +85,7 @@ func (s *archiveStage) listed(ctx context.Context, p dispatch.Part, dir string, 
 	files, encrypted := 0, 0
 	for read, err := range s.sevenZip.Read(ctx, sevenzip.ReadRequest{Path: p.Path, Kind: p.ContentType.Kind, Listing: l}) {
 		if err != nil {
-			yield(dispatch.Item{}, partErr(ctx, fmt.Errorf("archive stage: %w", err), s.memory))
+			yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("archive stage: %w", err), s.memory))
 			return
 		}
 		e := read.Entry
@@ -110,7 +110,7 @@ func (s *archiveStage) listed(ctx context.Context, p dispatch.Part, dir string, 
 	}
 }
 
-func (s *archiveStage) listedEntry(ctx context.Context, p dispatch.Part, k sevenZipKind, read sevenzip.Item, dir string) (dispatch.Item, error) {
+func (s *ArchiveStage) listedEntry(ctx context.Context, p dispatch.Part, k sevenZipKind, read sevenzip.Item, dir string) (dispatch.Item, error) {
 	e := read.Entry
 	where := k.where + e.Path
 	typ, link := listedType(e)
@@ -143,7 +143,7 @@ func (s *archiveStage) listedEntry(ctx context.Context, p dispatch.Part, k seven
 	return dispatch.PartItem(dispatch.Found{Path: path, Name: e.Path, Where: where}), nil
 }
 
-func (s *archiveStage) rar(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) rar(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
 	head, err := readHead(p.Path)
 	if err != nil {
 		yield(dispatch.Item{}, fmt.Errorf("archive stage: %w", err))
@@ -170,7 +170,7 @@ func readHead(path string) ([]byte, error) {
 	return head[:n], nil
 }
 
-func (s *archiveStage) stream(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) stream(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
 	kind := p.ContentType.Kind
 	k := sevenZipKinds[kind]
 	l, err := s.list(ctx, p, k)

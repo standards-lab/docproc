@@ -20,7 +20,7 @@ import (
 	"github.com/standards-lab/docproc/metadata"
 	"github.com/standards-lab/docproc/picture"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -66,10 +66,10 @@ func standinEXIF(t *testing.T, settings pictureSettings) (*tool.Tool, *picture.E
 	return mg, r
 }
 
-func standinVisionStage(t *testing.T, settings pictureSettings) *stages.VisionStage {
+func standinVisionStage(t *testing.T, settings pictureSettings) *adapter.VisionStage {
 	t.Helper()
 	mg, r := standinEXIF(t, settings)
-	return stages.NewVisionStage(stages.VisionConfig{EXIF: r, Version: stages.Versions(mg)})
+	return adapter.NewVisionStage(adapter.VisionConfig{EXIF: r, Version: adapter.Versions(mg)})
 }
 
 func magickGoldens(t *testing.T, fixtures ...string) map[string]string {
@@ -212,16 +212,16 @@ func TestVisionStagePassesThrough(t *testing.T) {
 
 func TestNewVisionStageNil(t *testing.T) {
 	t.Parallel()
-	wantPanic(t, "stages: visionConfig.EXIF is nil", func() { stages.NewVisionStage(stages.VisionConfig{Version: "magick 7.1.2"}) })
-	c := stages.PictureConverter(standinPictureStage(t, pictureListing, 1))
-	wantPanic(t, "stages: pictureConfig.EXIF is nil", func() {
-		stages.NewPictureStage(stages.PictureConfig{Converter: c, Version: "magick 7.1.2"})
+	wantPanic(t, "stages: VisionConfig.EXIF is nil", func() { adapter.NewVisionStage(adapter.VisionConfig{Version: "magick 7.1.2"}) })
+	c := standinPictureStage(t, pictureListing, 1).Converter()
+	wantPanic(t, "stages: PictureConfig.EXIF is nil", func() {
+		adapter.NewPictureStage(adapter.PictureConfig{Converter: c, Version: "magick 7.1.2"})
 	})
 }
 
 func TestPictureMetadataContentError(t *testing.T) {
 	t.Parallel()
-	content, reason := stages.Classify(t.Context(), fmt.Errorf("picture: magick: x.jpg's EXIF: %w", picture.ErrMetadata), 0)
+	content, reason := adapter.Classify(t.Context(), fmt.Errorf("picture: magick: x.jpg's EXIF: %w", picture.ErrMetadata), 0)
 	if !content || reason == "" {
 		t.Errorf("ErrMetadata: content %t, %q; want a content error", content, reason)
 	}

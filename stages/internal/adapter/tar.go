@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"archive/tar"
@@ -22,7 +22,7 @@ var tarTypes = map[byte]inspect.EntryType{
 	tar.TypeFifo:    inspect.DeviceEntry,
 }
 
-func (s *archiveStage) tar(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) tar(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
 	f, err := os.Open(p.Path)
 	if err != nil {
 		yield(dispatch.Item{}, fmt.Errorf("archive stage: %w", err))
@@ -57,7 +57,7 @@ func (s *archiveStage) tar(ctx context.Context, p dispatch.Part, dir string, yie
 	}
 }
 
-func (s *archiveStage) tarEntry(ctx context.Context, h *tar.Header, r io.Reader, whole uint64, dir string) (dispatch.Item, error) {
+func (s *ArchiveStage) tarEntry(ctx context.Context, h *tar.Header, r io.Reader, whole uint64, dir string) (dispatch.Item, error) {
 	where := "tar entry " + h.Name
 	typ, unwritten := tarTypes[h.Typeflag]
 	if !unwritten {
@@ -89,7 +89,7 @@ func (s *archiveStage) tarEntry(ctx context.Context, h *tar.Header, r io.Reader,
 	return dispatch.PartItem(dispatch.Found{Path: path, Name: h.Name, Where: where}), nil
 }
 
-func (s *archiveStage) gzip(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) gzip(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
 	f, err := os.Open(p.Path)
 	if err != nil {
 		yield(dispatch.Item{}, fmt.Errorf("archive stage: %w", err))
@@ -109,7 +109,7 @@ func (s *archiveStage) gzip(ctx context.Context, p dispatch.Part, dir string, yi
 	s.content(ctx, p, dir, "gzip content "+name, name, zr, yield)
 }
 
-func (s *archiveStage) bzip2(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) bzip2(ctx context.Context, p dispatch.Part, dir string, yield func(dispatch.Item, error) bool) {
 	f, err := os.Open(p.Path)
 	if err != nil {
 		yield(dispatch.Item{}, fmt.Errorf("archive stage: %w", err))
@@ -120,7 +120,7 @@ func (s *archiveStage) bzip2(ctx context.Context, p dispatch.Part, dir string, y
 	s.content(ctx, p, dir, "bzip2 content "+name, name, bzip2.NewReader(f), yield)
 }
 
-func (s *archiveStage) content(ctx context.Context, p dispatch.Part, dir, where, name string, r io.Reader, yield func(dispatch.Item, error) bool) {
+func (s *ArchiveStage) content(ctx context.Context, p dispatch.Part, dir, where, name string, r io.Reader, yield func(dispatch.Item, error) bool) {
 	compressed := uint64(p.Size)
 	path, written, why, err := s.extract(ctx, copyFrom(r), dir, compressed, func(_ *bombWriter, copyErr error) error {
 		if copyErr != nil {

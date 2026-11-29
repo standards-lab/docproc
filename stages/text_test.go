@@ -12,7 +12,7 @@ import (
 
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 func prepareText(t *testing.T, ctx context.Context, name string, content []byte) (dispatch.Output, string, string, []string, error) {
@@ -23,7 +23,7 @@ func prepareText(t *testing.T, ctx context.Context, name string, content []byte)
 	}
 	var outputs []dispatch.Output
 	var warnings []string
-	for item, err := range stages.NewTextStage().Prepare(ctx, dispatch.Part{Path: path, Name: name}, t.TempDir()) {
+	for item, err := range adapter.NewTextStage().Prepare(ctx, dispatch.Part{Path: path, Name: name}, t.TempDir()) {
 		switch {
 		case err != nil:
 			return dispatch.Output{}, "", path, nil, err
@@ -137,7 +137,7 @@ func TestTextDispatch(t *testing.T) {
 	work := t.TempDir()
 	d, err := dispatch.New(dispatch.Config{
 		Content: dispatch.NewMemoryContent(), Puts: 2,
-		Stages: dispatch.Stages{route.Text: stages.NewTextStage()},
+		Stages: dispatch.Stages{route.Text: adapter.NewTextStage()},
 		Index:  dispatch.NewMemoryIndex(0), Dir: work,
 	})
 	if err != nil {
@@ -161,7 +161,7 @@ func TestTextDispatch(t *testing.T) {
 			}
 		})
 		ev := events[len(events)-1]
-		if ev.Part.ContentType.Route != route.Text || ev.Outcome != dispatch.Prepared || ev.Stage != stages.NewTextStage().Identity() || len(ev.Outputs) != 1 {
+		if ev.Part.ContentType.Route != route.Text || ev.Outcome != dispatch.Prepared || ev.Stage != adapter.NewTextStage().Identity() || len(ev.Outputs) != 1 {
 			t.Fatalf("%s: %s %s by %s, %d outputs", name, ev.Part.ContentType.Route, ev.Outcome, ev.Stage, len(ev.Outputs))
 		}
 		if want := "café"; !strings.HasPrefix(text, want) {

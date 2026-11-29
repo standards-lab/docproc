@@ -28,7 +28,7 @@ import (
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/media"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 func mediaStandin(args []string, settings ffSettings) int {
@@ -99,7 +99,7 @@ var videoFrames = []mediatest.Frame{
 	{MS: 11200, Score: 0.05, Width: 32, Height: 18},
 }
 
-func testVideoStage(t *testing.T, probe string, req media.Request) (*stages.VideoStage, *ffStandins) {
+func testVideoStage(t *testing.T, probe string, req media.Request) (*adapter.VideoStage, *ffStandins) {
 	t.Helper()
 	ffmpeg, ffprobe, standins := standinTools(t, probe)
 	standins.set(t, func(s *ffSettings) { s.PCMMS, s.Frames = 3000, videoFrames })
@@ -107,7 +107,7 @@ func testVideoStage(t *testing.T, probe string, req media.Request) (*stages.Vide
 	if err != nil {
 		t.Fatal(err)
 	}
-	st := stages.NewVideoStage(stages.VideoConfig{Streamer: s, Version: "ffmpeg 9.0.2, ffprobe 9.0.2", Request: req})
+	st := adapter.NewVideoStage(adapter.VideoConfig{Streamer: s, Version: "ffmpeg 9.0.2, ffprobe 9.0.2", Request: req})
 	return st, standins
 }
 
@@ -415,7 +415,7 @@ func TestVideoStageIdentity(t *testing.T) {
 	const version = "ffmpeg 9.0.2, ffprobe 9.0.2"
 	id := func(req media.Request) dispatch.Identity {
 		t.Helper()
-		st := stages.NewVideoStage(stages.VideoConfig{Streamer: s, Version: version, Request: req})
+		st := adapter.NewVideoStage(adapter.VideoConfig{Streamer: s, Version: version, Request: req})
 		return st.Identity()
 	}
 	base := id(media.Request{})
@@ -446,7 +446,7 @@ func TestVideoStageIdentity(t *testing.T) {
 			t.Errorf("%s left the video identity's config unchanged", name)
 		}
 	}
-	wantPanic(t, "stages: videoConfig.Streamer is nil", func() {
-		stages.NewVideoStage(stages.VideoConfig{Version: version})
+	wantPanic(t, "stages: VideoConfig.Streamer is nil", func() {
+		adapter.NewVideoStage(adapter.VideoConfig{Version: version})
 	})
 }

@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"cmp"
@@ -17,57 +17,70 @@ import (
 
 const documentVersion = "2"
 
-type qpdfReader interface {
+// QPDFReader is what the document stage reads through qpdf: whether a PDF needs a password, and its
+// AcroForm; document.QPDF is one.
+type QPDFReader interface {
 	RequiresPassword(ctx context.Context, pdf string) (bool, error)
 	Form(ctx context.Context, pdf string) (document.Form, error)
 }
 
-type pdfDetacher interface {
+// PDFDetacher is what the document stage lists and saves a PDF's embedded files through;
+// document.Detacher is one.
+type PDFDetacher interface {
 	List(ctx context.Context, pdf string) ([]document.Attachment, error)
 	Save(ctx context.Context, pdf string, number int, w io.Writer) error
 }
 
-type pdfInfoReader interface {
+// PDFInfoReader is what the document stage reads a PDF's metadata through; document.InfoReader is
+// one.
+type PDFInfoReader interface {
 	Metadata(ctx context.Context, pdf string) (metadata.PDF, error)
 }
 
-type documentConfig struct {
+// DocumentConfig is what [NewDocumentStage] builds the document stage over: Preparer, QPDF,
+// PDFDetach, and PDFInfo are required; Version is its tools' version lines; Request is every PDF's
+// pages' request; Inspect gives the embedded files' bomb rule; and Memory is the tools' memory bound
+// in bytes, zero for none.
+type DocumentConfig struct {
 	Preparer  *document.Preparer
-	QPDF      qpdfReader
-	PDFDetach pdfDetacher
-	PDFInfo   pdfInfoReader
+	QPDF      QPDFReader
+	PDFDetach PDFDetacher
+	PDFInfo   PDFInfoReader
 	Version   string
 	Request   document.ImagesRequest
 	Inspect   inspect.Options
 	Memory    int64
 }
 
-type documentStage struct {
+// DocumentStage is the document stage, route.Document's: a PDF's password flag, its forms record,
+// its embedded files found, and each page's text and PNG.
+type DocumentStage struct {
 	preparer *document.Preparer
 	request  document.ImagesRequest
-	qpdf     qpdfReader
-	detach   pdfDetacher
-	info     pdfInfoReader
+	qpdf     QPDFReader
+	detach   PDFDetacher
+	info     PDFInfoReader
 	bomb     inspect.BombRule
 	memory   int64
 	id       dispatch.Identity
 }
 
-func newDocumentStage(cfg documentConfig) *documentStage {
+// NewDocumentStage returns the document stage over cfg, panicking on a nil required field.
+func NewDocumentStage(cfg DocumentConfig) *DocumentStage {
 	switch {
 	case cfg.Preparer == nil:
-		panic("stages: documentConfig.Preparer is nil")
+		panic("stages: DocumentConfig.Preparer is nil")
 	case cfg.QPDF == nil:
-		panic("stages: documentConfig.QPDF is nil")
+		panic("stages: DocumentConfig.QPDF is nil")
 	case cfg.PDFDetach == nil:
-		panic("stages: documentConfig.PDFDetach is nil")
+		panic("stages: DocumentConfig.PDFDetach is nil")
 	case cfg.PDFInfo == nil:
-		panic("stages: documentConfig.PDFInfo is nil")
+		panic("stages: DocumentConfig.PDFInfo is nil")
 	}
 	req := cfg.Request
 	req.DPI = cmp.Or(req.DPI, document.DefaultDPI)
 	bomb := cfg.Inspect.Bomb()
-	return &documentStage{
+	return &DocumentStage{
 		preparer: cfg.Preparer, request: req, qpdf: cfg.QPDF, detach: cfg.PDFDetach, info: cfg.PDFInfo, bomb: bomb, memory: cfg.Memory,
 		id: identity("document", cfg.Version, struct {
 			Stage   string                 `json:"stage"`
@@ -77,12 +90,14 @@ func newDocumentStage(cfg documentConfig) *documentStage {
 	}
 }
 
-func (s *documentStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity, its request resolved and its bomb rule hashed.
+func (s *DocumentStage) Identity() dispatch.Identity { return s.id }
 
-func (s *documentStage) UntrustedWhere() {}
+// UntrustedWhere marks the stage's found parts' Where as named by the content.
+func (s *DocumentStage) UntrustedWhere() {}
 
 type documentRun struct {
-	s       *documentStage
+	s       *DocumentStage
 	ctx     context.Context
 	p       dispatch.Part
 	yield   func(dispatch.Item, error) bool
@@ -110,7 +125,8 @@ func (r *documentRun) unit(program, where string, err error) bool {
 	return r.emit(dispatch.WarningItem(w))
 }
 
-func (s *documentStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Prepare prepares p, a PDF, into dir.
+func (s *DocumentStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		ctx := withWriteCap(ctx)
 		r := &documentRun{s: s, ctx: ctx, p: p, yield: yield}

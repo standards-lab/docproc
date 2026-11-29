@@ -14,7 +14,7 @@ import (
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/sevenzip"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -60,7 +60,7 @@ func standinSevenZip(t *testing.T, settings sevenZipSettings) (*dispatch.Dispatc
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, work := archiveDispatcherWith(t, stages.ArchiveConfig{SevenZip: r, Version: stages.Versions(tl)})
+	d, _, work := archiveDispatcherWith(t, adapter.ArchiveConfig{SevenZip: r, Version: adapter.Versions(tl)})
 	return d, link, work
 }
 

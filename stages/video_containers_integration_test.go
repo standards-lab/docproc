@@ -12,7 +12,7 @@ import (
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/media"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -87,10 +87,10 @@ func TestVideoContainersReal(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			version := stages.Versions(ffmpeg, ffprobe)
+			version := adapter.Versions(ffmpeg, ffprobe)
 			d := newDispatcher(t, dispatch.Stages{
-				route.Video: stages.NewVideoStage(stages.VideoConfig{Streamer: streamer, Version: version}),
-				route.Audio: stages.NewAudioStage(stages.AudioConfig{Splitter: splitter, Version: version, Request: audio.Request{Concurrency: 2}}),
+				route.Video: adapter.NewVideoStage(adapter.VideoConfig{Streamer: streamer, Version: version}),
+				route.Audio: adapter.NewAudioStage(adapter.AudioConfig{Splitter: splitter, Version: version, Request: audio.Request{Concurrency: 2}}),
 			}, dispatch.NewMemoryIndex(0))
 			for _, c := range containerCases {
 				t.Run(c.name, func(t *testing.T) {

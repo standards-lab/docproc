@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"context"
@@ -37,59 +37,60 @@ func runCodes(program string) []int {
 	return nil
 }
 
-type fault struct {
-	content bool
-	reason  string
-}
-
-func classify(ctx context.Context, err error, memory int64) fault {
-	f := fault{reason: err.Error()}
+// Classify reads err, a unit's or a part's failure under a memory bound of memory bytes, zero for
+// none, by the failure table: content reports it the content's, recorded, rather than the run's,
+// retried, and reason is the failure as recorded.
+func Classify(ctx context.Context, err error, memory int64) (content bool, reason string) {
+	reason = err.Error()
 	if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return f
+		return false, reason
 	}
 	if exit, ok := errors.AsType[*tool.ExitError](err); ok {
 		switch {
 		case exit.TimedOut:
-			f.content = true
+			content = true
 		case exit.Signal != "":
-			f.content = cli.OwnFault(exit.Signal)
-			if f.content && memory > 0 {
-				f.reason = fmt.Sprintf("%s: killed by %s under a %s memory bound", exit.Program, exit.Signal, bytesOf(memory))
+			content = cli.OwnFault(exit.Signal)
+			if content && memory > 0 {
+				reason = fmt.Sprintf("%s: killed by %s under a %s memory bound", exit.Program, exit.Signal, bytesOf(memory))
 				if exit.Message != "" {
-					f.reason += ": " + exit.Message
+					reason += ": " + exit.Message
 				}
 			}
 		default:
-			f.content = !slices.Contains(runCodes(exit.Program), exit.Code)
+			content = !slices.Contains(runCodes(exit.Program), exit.Code)
 		}
-		return f
+		return content, reason
 	}
 	var syntax *jsontext.SyntacticError
 	var semantic *jsonv2.SemanticError
-	f.content = errors.As(err, &syntax) || errors.As(err, &semantic) ||
+	content = errors.As(err, &syntax) || errors.As(err, &semantic) ||
 		slices.ContainsFunc(contentErrors, func(c error) bool { return errors.Is(err, c) })
-	return f
+	return content, reason
 }
 
-func partErr(ctx context.Context, err error, memory int64) error {
+// PartErr is a part's failure err as the stage returns it: a named dispatch error as is, one of
+// the run's class unchanged, and one of the content's wrapped with dispatch.ErrRefused, its
+// reason the recorded one.
+func PartErr(ctx context.Context, err error, memory int64) error {
 	for _, named := range []error{dispatch.ErrEncrypted, dispatch.ErrReadElsewhere, dispatch.ErrNoProcessor, dispatch.ErrRefused} {
 		if errors.Is(err, named) {
 			return err
 		}
 	}
-	f := classify(ctx, err, memory)
-	if !f.content {
+	content, reason := Classify(ctx, err, memory)
+	if !content {
 		return err
 	}
-	return &refused{reason: f.reason, err: err}
+	return &refused{reason: reason, err: err}
 }
 
 func unitWarning(ctx context.Context, program, where string, err error, memory int64) (dispatch.Warning, error) {
-	f := classify(ctx, err, memory)
-	if !f.content {
+	content, reason := Classify(ctx, err, memory)
+	if !content {
 		return dispatch.Warning{}, err
 	}
-	return dispatch.Warning{Tool: program, Where: where, What: f.reason}, nil
+	return dispatch.Warning{Tool: program, Where: where, What: reason}, nil
 }
 
 type refused struct {

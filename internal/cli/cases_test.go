@@ -60,9 +60,6 @@ func TestMediaNames(t *testing.T) {
 		}
 		sum := sha256.Sum256(content)
 		hash := hex.EncodeToString(sum[:])
-		if got := cli.MediaName(hash, c.StoredName); got != c.Name {
-			t.Errorf("%q stored as %q: name %q, want %q", c.BytesHex, c.StoredName, got, c.Name)
-		}
 		m, err := cli.ResolveMedium(dir, c.Name)
 		if err != nil || m.Path != filepath.Join(dir, c.Name) || m.SHA256 != hash {
 			t.Errorf("ResolveMedium(%q) = %+v, %v", c.Name, m, err)

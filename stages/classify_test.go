@@ -21,6 +21,7 @@ import (
 	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/sevenzip"
 	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -159,16 +160,16 @@ func TestClassify(t *testing.T) {
 		{"not an archive", t.Context(), fmt.Errorf("sevenzip: %w", sevenzip.ErrNotArchive), 0, true, ""},
 		{"docproc's side of the pipe", t.Context(), errors.New("write |1: broken pipe"), 0, false, ""},
 	} {
-		content, reason := stages.Classify(c.ctx, c.err, c.memory)
+		content, reason := adapter.Classify(c.ctx, c.err, c.memory)
 		if content != c.content || c.reason != "" && reason != c.reason {
 			t.Errorf("%s: content %t, %q; want %t, %q", c.name, content, reason, c.content, c.reason)
 		}
 	}
-	if err := stages.PartErr(t.Context(), exit("gs", 1), 0); !errors.Is(err, dispatch.ErrRefused) {
+	if err := adapter.PartErr(t.Context(), exit("gs", 1), 0); !errors.Is(err, dispatch.ErrRefused) {
 		t.Errorf("partErr of the content's: %v, want ErrRefused", err)
 	}
 	for _, named := range []error{dispatch.ErrEncrypted, dispatch.ErrReadElsewhere, dispatch.ErrNoProcessor} {
-		if err := stages.PartErr(t.Context(), named, 0); err != named {
+		if err := adapter.PartErr(t.Context(), named, 0); err != named {
 			t.Errorf("partErr(%v) = %v, want it as it is", named, err)
 		}
 	}

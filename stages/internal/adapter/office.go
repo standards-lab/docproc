@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"bufio"
@@ -20,35 +20,46 @@ import (
 
 const officeVersion = "3"
 
-type officeConfig struct {
+// OfficeConfig is what [NewOfficeStage] builds the office stage over: Converter is required;
+// Version is its tools' version lines; MetafileScale is a metafile's scale, zero for the default;
+// and Memory is the tools' memory bound in bytes, zero for none.
+type OfficeConfig struct {
 	Converter     *office.Converter
 	Version       string
 	MetafileScale int
 	Memory        int64
 }
 
-type officeStage struct {
+// OfficeStage is the office stage, route.Office's: a document's and each sheet's Markdown, each
+// sheet's rows, and each medium found.
+type OfficeStage struct {
 	converter *office.Converter
 	scale     int
 	memory    int64
 	id        dispatch.Identity
 }
 
-func newOfficeStage(cfg officeConfig) *officeStage {
+// NewOfficeStage returns the office stage over cfg, panicking on a nil Converter.
+func NewOfficeStage(cfg OfficeConfig) *OfficeStage {
 	if cfg.Converter == nil {
-		panic("stages: officeConfig.Converter is nil")
+		panic("stages: OfficeConfig.Converter is nil")
 	}
 	scale := cmp.Or(cfg.MetafileScale, picture.DefaultMetafileScale)
-	return &officeStage{converter: cfg.Converter, scale: scale, memory: cfg.Memory, id: identity("office", cfg.Version, struct {
+	return &OfficeStage{converter: cfg.Converter, scale: scale, memory: cfg.Memory, id: identity("office", cfg.Version, struct {
 		Stage   string         `json:"stage"`
 		Schema  string         `json:"schema"`
 		Request office.Request `json:"request"`
 	}{officeVersion, cli.Schema, office.Request{MetafileScale: scale}})}
 }
 
-func (s *officeStage) Identity() dispatch.Identity { return s.id }
+// Converter is the converter the stage was built over.
+func (s *OfficeStage) Converter() *office.Converter { return s.converter }
 
-func (s *officeStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Identity is the stage's identity.
+func (s *OfficeStage) Identity() dispatch.Identity { return s.id }
+
+// Prepare prepares p, an office document, into dir.
+func (s *OfficeStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		w := officeWalk{dir: dir, yield: yield}
 		defer w.close()
@@ -59,7 +70,7 @@ func (s *officeStage) Prepare(ctx context.Context, p dispatch.Part, dir string) 
 			}
 			if err != nil {
 				if !errors.Is(err, errStopped) {
-					yield(dispatch.Item{}, partErr(ctx, fmt.Errorf("office stage: %w", err), s.memory))
+					yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("office stage: %w", err), s.memory))
 				}
 				return
 			}

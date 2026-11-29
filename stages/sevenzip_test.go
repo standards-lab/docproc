@@ -13,7 +13,7 @@ import (
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/inspect"
 	"github.com/standards-lab/docproc/sevenzip"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 const sevenZipSignature = "7z\xbc\xaf\x27\x1c\x00\x04"
@@ -84,7 +84,7 @@ func TestListingQuarantine(t *testing.T) {
 	}
 	strict := inspect.Options{Policy: map[inspect.Check]inspect.Verdict{inspect.ArchiveTraversal: inspect.Quarantine}}
 	sz := fake()
-	d, zs, work := archiveDispatcherWith(t, stages.ArchiveConfig{Inspect: strict, SevenZip: sz, Version: "7zz 26.5"})
+	d, zs, work := archiveDispatcherWith(t, adapter.ArchiveConfig{Inspect: strict, SevenZip: sz, Version: "7zz 26.5"})
 	events := dispatchAll(t, d, input(t, "a.7z", sevenZipSignature), nil)
 	wantSteps(t, events, []step{{"a.7z", 0, dispatch.Quarantined}})
 	ev := events[0]
@@ -99,7 +99,7 @@ func TestListingQuarantine(t *testing.T) {
 	wantEmpty(t, work)
 
 	sz = fake()
-	d, _, work = archiveDispatcherWith(t, stages.ArchiveConfig{SevenZip: sz, Version: "7zz 26.5"})
+	d, _, work = archiveDispatcherWith(t, adapter.ArchiveConfig{SevenZip: sz, Version: "7zz 26.5"})
 	events = dispatchAll(t, d, input(t, "a.7z", sevenZipSignature), nil)
 	wantSteps(t, events, []step{
 		{"notes.txt", 1, dispatch.NoProcessor},
@@ -124,7 +124,7 @@ func TestListedMismatch(t *testing.T) {
 	entries[0].Size = 100
 	entries[1].CRC, entries[1].HasCRC = 0xdeadbeef, true
 	sz := &fakeSevenZip{listing: sevenzip.Listing{Entries: entries}, contents: contents}
-	d, _, work := archiveDispatcherWith(t, stages.ArchiveConfig{SevenZip: sz, Version: "7zz 26.5"})
+	d, _, work := archiveDispatcherWith(t, adapter.ArchiveConfig{SevenZip: sz, Version: "7zz 26.5"})
 	events := dispatchAll(t, d, input(t, "a.7z", sevenZipSignature), nil)
 	wantSteps(t, events, []step{{"short.txt", 1, dispatch.Failed}, {"crc.txt", 1, dispatch.Failed}, {"a.7z", 0, dispatch.Prepared}})
 	for i, want := range []string{"6 bytes written, 100 listed", "CRC-32 "} {
@@ -144,7 +144,7 @@ func TestListedFailures(t *testing.T) {
 		{fmt.Errorf("sevenzip: list: %w: Cannot open the file as [7z] archive", sevenzip.ErrNotArchive), dispatch.Failed},
 	} {
 		sz := &fakeSevenZip{listErr: c.err}
-		d, _, work := archiveDispatcherWith(t, stages.ArchiveConfig{SevenZip: sz, Version: "7zz 26.5"})
+		d, _, work := archiveDispatcherWith(t, adapter.ArchiveConfig{SevenZip: sz, Version: "7zz 26.5"})
 		events := dispatchAll(t, d, input(t, "a.7z", sevenZipSignature), nil)
 		wantSteps(t, events, []step{{"a.7z", 0, c.outcome}})
 		if len(sz.extracted) != 0 || !strings.Contains(events[0].Reason, "a 7z archive") && c.outcome == dispatch.Encrypted {

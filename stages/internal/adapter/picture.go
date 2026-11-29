@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"cmp"
@@ -15,7 +15,10 @@ import (
 
 const pictureVersion = "2"
 
-type pictureConfig struct {
+// PictureConfig is what [NewPictureStage] builds the picture stage over: Converter and EXIF are
+// required; Version is its tools' version lines; Request is every picture's conversion request;
+// and Memory is the tools' memory bound in bytes, zero for none.
+type PictureConfig struct {
 	Converter *picture.Converter
 	EXIF      exifReader
 	Version   string
@@ -23,7 +26,9 @@ type pictureConfig struct {
 	Memory    int64
 }
 
-type pictureStage struct {
+// PictureStage is the picture stage, route.VisionConverted's: a picture's metadata record, then
+// its pages as PNGs.
+type PictureStage struct {
 	converter *picture.Converter
 	exif      exifReader
 	request   picture.Request
@@ -31,26 +36,32 @@ type pictureStage struct {
 	id        dispatch.Identity
 }
 
-func newPictureStage(cfg pictureConfig) *pictureStage {
+// NewPictureStage returns the picture stage over cfg, panicking on a nil required field.
+func NewPictureStage(cfg PictureConfig) *PictureStage {
 	switch {
 	case cfg.Converter == nil:
-		panic("stages: pictureConfig.Converter is nil")
+		panic("stages: PictureConfig.Converter is nil")
 	case cfg.EXIF == nil:
-		panic("stages: pictureConfig.EXIF is nil")
+		panic("stages: PictureConfig.EXIF is nil")
 	}
 	req := picture.Request{
 		MetafileScale: cmp.Or(cfg.Request.MetafileScale, picture.DefaultMetafileScale),
 		Density:       cmp.Or(cfg.Request.Density, picture.DefaultDensity),
 	}
-	return &pictureStage{converter: cfg.Converter, exif: cfg.EXIF, request: req, memory: cfg.Memory, id: identity("picture", cfg.Version, struct {
+	return &PictureStage{converter: cfg.Converter, exif: cfg.EXIF, request: req, memory: cfg.Memory, id: identity("picture", cfg.Version, struct {
 		Stage   string          `json:"stage"`
 		Request picture.Request `json:"request"`
 	}{pictureVersion, req})}
 }
 
-func (s *pictureStage) Identity() dispatch.Identity { return s.id }
+// Converter is the converter the stage was built over.
+func (s *PictureStage) Converter() *picture.Converter { return s.converter }
 
-func (s *pictureStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
+// Identity is the stage's identity.
+func (s *PictureStage) Identity() dispatch.Identity { return s.id }
+
+// Prepare prepares p, a picture to convert, into dir.
+func (s *PictureStage) Prepare(ctx context.Context, p dispatch.Part, dir string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		req := s.request
 		req.Dir, req.Path, req.Kind, req.Stem = dir, p.Path, p.ContentType.Kind, p.SHA256
@@ -60,7 +71,7 @@ func (s *pictureStage) Prepare(ctx context.Context, p dispatch.Part, dir string)
 			yield(dispatch.Item{}, fmt.Errorf("picture stage: %w: %w", dispatch.ErrNoProcessor, err))
 			return
 		case err != nil:
-			yield(dispatch.Item{}, partErr(ctx, fmt.Errorf("picture stage: %w", err), s.memory))
+			yield(dispatch.Item{}, PartErr(ctx, fmt.Errorf("picture stage: %w", err), s.memory))
 			return
 		}
 		if !pictureMetadata(ctx, "picture", s.exif, p, s.memory, yield) {

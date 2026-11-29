@@ -16,7 +16,7 @@ import (
 	"github.com/standards-lab/docproc/document"
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -123,9 +123,9 @@ func standinPreparer(t *testing.T, s gsSettings) *document.Preparer {
 	return document.NewPreparer(document.Config{Renderer: g, Text: text})
 }
 
-func testDocumentStage(t *testing.T, prep *document.Preparer) *stages.DocumentStage {
+func testDocumentStage(t *testing.T, prep *document.Preparer) *adapter.DocumentStage {
 	t.Helper()
-	return stages.NewDocumentStage(stages.DocumentConfig{
+	return adapter.NewDocumentStage(adapter.DocumentConfig{
 		Preparer: prep, QPDF: &fakeQPDF{}, PDFDetach: &fakeDetach{}, PDFInfo: &fakeInfo{}, Version: "gs 10.08.0",
 		Request: document.ImagesRequest{Text: true, Concurrency: 1},
 	})

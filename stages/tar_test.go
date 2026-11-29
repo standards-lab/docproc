@@ -14,7 +14,7 @@ import (
 	"github.com/standards-lab/docproc/dispatch"
 	"github.com/standards-lab/docproc/inspect"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
 func inspectFixture(name string) string { return filepath.Join(inspectFixtures, name) }
@@ -131,7 +131,7 @@ func TestTarUnsafe(t *testing.T) {
 	}
 }
 
-func checkUnsafe(t *testing.T, stage *stages.ArchiveStage, path, root, work string, parts []string, children map[string]inspect.Check) {
+func checkUnsafe(t *testing.T, stage *adapter.ArchiveStage, path, root, work string, parts []string, children map[string]inspect.Check) {
 	t.Helper()
 	fixture := filepath.Base(path)
 	d, err := dispatch.New(dispatch.Config{

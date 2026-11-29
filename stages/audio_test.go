@@ -25,7 +25,7 @@ import (
 	"github.com/standards-lab/docproc/internal/mediatest"
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -169,10 +169,10 @@ func standinTools(t *testing.T, probe string) (ffmpeg, ffprobe *tool.Tool, stand
 	return tools[0], tools[1], standins
 }
 
-func testAudioStage(t *testing.T, probe string) (*stages.AudioStage, *ffStandins) {
+func testAudioStage(t *testing.T, probe string) (*adapter.AudioStage, *ffStandins) {
 	t.Helper()
 	splitter, standins := standinSplitter(t, probe)
-	s := stages.NewAudioStage(stages.AudioConfig{
+	s := adapter.NewAudioStage(adapter.AudioConfig{
 		Splitter: splitter, Version: "ffmpeg 9.0.2, ffprobe 9.0.2", Request: audio.Request{Concurrency: 2},
 	})
 	return s, standins
@@ -328,8 +328,8 @@ func TestAudioNoProcessor(t *testing.T) {
 		t.Errorf("the video part ran %q", runs)
 	}
 
-	wantPanic(t, "stages: audioConfig.Splitter is nil", func() {
-		stages.NewAudioStage(stages.AudioConfig{Version: "ffmpeg 9.0.2, ffprobe 9.0.2"})
+	wantPanic(t, "stages: AudioConfig.Splitter is nil", func() {
+		adapter.NewAudioStage(adapter.AudioConfig{Version: "ffmpeg 9.0.2, ffprobe 9.0.2"})
 	})
 }
 
@@ -381,7 +381,7 @@ func TestAudioStageIdentity(t *testing.T) {
 	const version = "ffmpeg version 9.0.2, ffprobe version 9.0.2"
 	id := func(req audio.Request) dispatch.Identity {
 		t.Helper()
-		return stages.NewAudioStage(stages.AudioConfig{Splitter: s, Version: version, Request: req}).Identity()
+		return adapter.NewAudioStage(adapter.AudioConfig{Splitter: s, Version: version, Request: req}).Identity()
 	}
 	base := id(audio.Request{Concurrency: 1})
 	if base.Name != "audio" || base.Version != version || len(base.Config) != 64 {

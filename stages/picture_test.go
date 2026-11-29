@@ -15,7 +15,7 @@ import (
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/picture"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -86,12 +86,12 @@ func sofficeStandin(r tooltest.Run) int {
 	return 2
 }
 
-func standinPictureStage(t *testing.T, listing string, pages int) *stages.PictureStage {
+func standinPictureStage(t *testing.T, listing string, pages int) *adapter.PictureStage {
 	t.Helper()
 	return pictureStageOver(t, pictureSettings{Formats: listing, Pages: pages})
 }
 
-func pictureStageOver(t *testing.T, settings pictureSettings) *stages.PictureStage {
+func pictureStageOver(t *testing.T, settings pictureSettings) *adapter.PictureStage {
 	t.Helper()
 	mg, r := standinEXIF(t, settings)
 	spec := picture.LibreOfficeSpec()
@@ -104,7 +104,7 @@ func pictureStageOver(t *testing.T, settings pictureSettings) *stages.PictureSta
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := stages.NewPictureStage(stages.PictureConfig{Converter: c, EXIF: r, Version: stages.Versions(mg)})
+	s := adapter.NewPictureStage(adapter.PictureConfig{Converter: c, EXIF: r, Version: adapter.Versions(mg)})
 	return s
 }
 

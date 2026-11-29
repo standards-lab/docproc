@@ -178,7 +178,7 @@ hold the module to its own requirements.
   and a test helper out of the production files despite its module's.
 - The base module depends on nothing but the standard library (`unsafe` among it, which `waitid`
   in `tool/exec.go` uses) and `golang.org/x/text`'s packages, which the text stage decodes
-  through (`stages/text.go`), so no package imports a model client. The rule covers every Go
+  through (`stages/internal/adapter/text.go`), so no package imports a model client. The rule covers every Go
   file, tests included: they drive the API with the same imports plus the module itself. The deny
   entries keep the storage, postgres, and cmd/docproc modules, which require the base, out of it.
 - The storage module requires the standard library, docproc's base packages, whose

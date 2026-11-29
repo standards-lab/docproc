@@ -19,7 +19,7 @@ import (
 	"github.com/standards-lab/docproc/internal/cli"
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/onenote"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -82,7 +82,7 @@ func envelopeRun(r tooltest.Run, minimum string) int {
 	return s.Exit
 }
 
-func standinOneNoteStage(t *testing.T, s onenoteSettings) (*stages.OneNoteStage, string) {
+func standinOneNoteStage(t *testing.T, s onenoteSettings) (*adapter.OneNoteStage, string) {
 	t.Helper()
 	spec := onenote.OneNoteSpec()
 	link := tooltest.Link(t, t.TempDir(), "docproc-onenote", s)
@@ -95,7 +95,7 @@ func standinOneNoteStage(t *testing.T, s onenoteSettings) (*stages.OneNoteStage,
 	if err != nil {
 		t.Fatal(err)
 	}
-	return stages.NewOneNoteStage(stages.OneNoteConfig{Reader: r, Version: stages.Versions(tl)}), link
+	return adapter.NewOneNoteStage(adapter.OneNoteConfig{Reader: r, Version: adapter.Versions(tl)}), link
 }
 
 func prepare(t *testing.T, stage dispatch.Stage) ([]dispatch.Item, error) {

@@ -16,17 +16,17 @@ import (
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/sevenzip"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 )
 
-func sevenZipConfig(t *testing.T, opts inspect.Options) stages.ArchiveConfig {
+func sevenZipConfig(t *testing.T, opts inspect.Options) adapter.ArchiveConfig {
 	t.Helper()
 	tl := pinned(t, sevenzip.SevenZipSpec())
 	r, err := sevenzip.NewReader(sevenzip.Config{SevenZip: tl})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return stages.ArchiveConfig{Inspect: opts, SevenZip: r, Version: stages.Versions(tl)}
+	return adapter.ArchiveConfig{Inspect: opts, SevenZip: r, Version: adapter.Versions(tl)}
 }
 
 func sevenZipDispatcher(t *testing.T, opts inspect.Options) (*dispatch.Dispatcher, *counting, string) {
@@ -170,7 +170,7 @@ func TestSevenZipUnsafe(t *testing.T) {
 		if err := os.MkdirAll(work, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		checkUnsafe(t, stages.NewArchiveStage(sevenZipConfig(t, inspect.Options{})), sevenZipFixture("generated/"+c.fixture), root, work, c.parts, c.children)
+		checkUnsafe(t, adapter.NewArchiveStage(sevenZipConfig(t, inspect.Options{})), sevenZipFixture("generated/"+c.fixture), root, work, c.parts, c.children)
 	}
 }
 
@@ -181,7 +181,7 @@ func TestSevenZipQuarantined(t *testing.T) {
 	}
 	strict := inspect.Options{Policy: map[inspect.Check]inspect.Verdict{inspect.ArchiveTraversal: inspect.Quarantine}}
 	cfg := sevenZipConfig(t, strict)
-	s := stages.NewArchiveStage(cfg)
+	s := adapter.NewArchiveStage(cfg)
 	index := dispatch.NewMemoryIndex(0)
 	work := t.TempDir()
 	d, err := dispatch.New(dispatch.Config{Content: dispatch.NewMemoryContent(), Puts: 2, Stages: dispatch.Stages{route.Archive: s}, Index: index, Dir: work, Inspect: strict})

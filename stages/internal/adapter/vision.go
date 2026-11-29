@@ -1,4 +1,4 @@
-package stages
+package adapter
 
 import (
 	"context"
@@ -23,30 +23,37 @@ type exifReader interface {
 	Metadata(ctx context.Context, path string, kind route.Kind) (*metadata.Picture, error)
 }
 
-type visionConfig struct {
+// VisionConfig is what [NewVisionStage] builds the vision stage over: EXIF is required; Version is
+// its tool's version line; and Memory is the tool's memory bound in bytes, zero for none.
+type VisionConfig struct {
 	EXIF    exifReader
 	Version string
 	Memory  int64
 }
 
-type visionStage struct {
+// VisionStage is the vision stage, route.Vision's: a picture's metadata record, then the picture
+// passed through.
+type VisionStage struct {
 	exif   exifReader
 	memory int64
 	id     dispatch.Identity
 }
 
-func newVisionStage(cfg visionConfig) *visionStage {
+// NewVisionStage returns the vision stage over cfg, panicking on a nil EXIF.
+func NewVisionStage(cfg VisionConfig) *VisionStage {
 	if cfg.EXIF == nil {
-		panic("stages: visionConfig.EXIF is nil")
+		panic("stages: VisionConfig.EXIF is nil")
 	}
-	return &visionStage{exif: cfg.EXIF, memory: cfg.Memory, id: identity("vision", cfg.Version, struct {
+	return &VisionStage{exif: cfg.EXIF, memory: cfg.Memory, id: identity("vision", cfg.Version, struct {
 		Stage string `json:"stage"`
 	}{visionVersion})}
 }
 
-func (s *visionStage) Identity() dispatch.Identity { return s.id }
+// Identity is the stage's identity.
+func (s *VisionStage) Identity() dispatch.Identity { return s.id }
 
-func (s *visionStage) Prepare(ctx context.Context, p dispatch.Part, _ string) iter.Seq2[dispatch.Item, error] {
+// Prepare passes p, a picture, through.
+func (s *VisionStage) Prepare(ctx context.Context, p dispatch.Part, _ string) iter.Seq2[dispatch.Item, error] {
 	return func(yield func(dispatch.Item, error) bool) {
 		mime, ok := visionTypes[p.ContentType.Kind]
 		if !ok {

@@ -28,7 +28,7 @@ import (
 	"github.com/standards-lab/docproc/internal/tooltest"
 	"github.com/standards-lab/docproc/metadata"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -89,15 +89,15 @@ func qpdfFailed(message string) error {
 	return fmt.Errorf("document: qpdf: %w", &tool.ExitError{Program: "qpdf", Code: 2, Message: message})
 }
 
-func formsDocumentStage(t *testing.T, q stages.QPDFReader, d stages.PDFDetacher, opts inspect.Options) *stages.DocumentStage {
+func formsDocumentStage(t *testing.T, q adapter.QPDFReader, d adapter.PDFDetacher, opts inspect.Options) *adapter.DocumentStage {
 	t.Helper()
-	return stages.NewDocumentStage(stages.DocumentConfig{
+	return adapter.NewDocumentStage(adapter.DocumentConfig{
 		Preparer: standinPreparer(t, gsSettings{Pages: 3}), QPDF: q, PDFDetach: d, PDFInfo: &fakeInfo{}, Version: "gs 10.08.0",
 		Request: document.ImagesRequest{Text: true, Concurrency: 1}, Inspect: opts,
 	})
 }
 
-func documentOrder(t *testing.T, s *stages.DocumentStage, pdf string) ([]dispatched, []string) {
+func documentOrder(t *testing.T, s *adapter.DocumentStage, pdf string) ([]dispatched, []string) {
 	t.Helper()
 	d := newDispatcher(t, dispatch.Stages{route.Document: s}, dispatch.NewMemoryIndex(0))
 	var order []string
@@ -316,7 +316,7 @@ func TestDocumentIdentity(t *testing.T) {
 	prep := standinPreparer(t, gsSettings{Pages: 1})
 	id := func(req document.ImagesRequest, opts inspect.Options) dispatch.Identity {
 		t.Helper()
-		return stages.NewDocumentStage(stages.DocumentConfig{
+		return adapter.NewDocumentStage(adapter.DocumentConfig{
 			Preparer: prep, QPDF: &fakeQPDF{}, PDFDetach: &fakeDetach{}, PDFInfo: &fakeInfo{}, Version: "gs 10.5 (2025)", Request: req, Inspect: opts,
 		}).Identity()
 	}
@@ -403,9 +403,9 @@ func goldenInfo(t *testing.T, name string) pdfinfoSettings {
 	return s
 }
 
-func metadataStage(t *testing.T, q stages.QPDFReader, info stages.PDFInfoReader) *stages.DocumentStage {
+func metadataStage(t *testing.T, q adapter.QPDFReader, info adapter.PDFInfoReader) *adapter.DocumentStage {
 	t.Helper()
-	return stages.NewDocumentStage(stages.DocumentConfig{
+	return adapter.NewDocumentStage(adapter.DocumentConfig{
 		Preparer: standinPreparer(t, gsSettings{Pages: 3}), QPDF: q, PDFDetach: &fakeDetach{}, PDFInfo: info,
 		Version: "gs 10.08.0", Request: document.ImagesRequest{Text: true, Concurrency: 1},
 	})

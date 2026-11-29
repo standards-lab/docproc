@@ -21,11 +21,11 @@ import (
 	"github.com/standards-lab/docproc/office"
 	"github.com/standards-lab/docproc/picture"
 	"github.com/standards-lab/docproc/route"
-	"github.com/standards-lab/docproc/stages"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
-func standinOfficeStage(t *testing.T, s onenoteSettings) *stages.OfficeStage {
+func standinOfficeStage(t *testing.T, s onenoteSettings) *adapter.OfficeStage {
 	t.Helper()
 	spec := office.OfficeSpec()
 	spec.Program = tooltest.Link(t, t.TempDir(), "docproc-ooxml", s)
@@ -33,12 +33,12 @@ func standinOfficeStage(t *testing.T, s onenoteSettings) *stages.OfficeStage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pc := stages.PictureConverter(standinPictureStage(t, pictureListing, 1))
+	pc := standinPictureStage(t, pictureListing, 1).Converter()
 	c, err := office.NewConverter(t.Context(), office.Config{Office: of, Pictures: pc})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return stages.NewOfficeStage(stages.OfficeConfig{Converter: c, Version: stages.Versions(of)})
+	return adapter.NewOfficeStage(adapter.OfficeConfig{Converter: c, Version: adapter.Versions(of)})
 }
 
 func TestOfficeStageSheets(t *testing.T) {
@@ -132,9 +132,9 @@ func TestOfficeStageSheets(t *testing.T) {
 func TestOfficeStageIdentity(t *testing.T) {
 	t.Parallel()
 	base := standinOfficeStage(t, onenoteSettings{})
-	c := stages.OfficeConverter(base)
-	same := stages.NewOfficeStage(stages.OfficeConfig{Converter: c, Version: base.Identity().Version, MetafileScale: picture.DefaultMetafileScale})
-	scaled := stages.NewOfficeStage(stages.OfficeConfig{Converter: c, Version: base.Identity().Version, MetafileScale: 5})
+	c := base.Converter()
+	same := adapter.NewOfficeStage(adapter.OfficeConfig{Converter: c, Version: base.Identity().Version, MetafileScale: picture.DefaultMetafileScale})
+	scaled := adapter.NewOfficeStage(adapter.OfficeConfig{Converter: c, Version: base.Identity().Version, MetafileScale: 5})
 	if same.Identity() != base.Identity() || scaled.Identity().Config == base.Identity().Config {
 		t.Errorf("identities %v, %v, %v", base.Identity(), same.Identity(), scaled.Identity())
 	}
@@ -168,11 +168,11 @@ func TestOfficeStageUnread(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			conv, err := office.NewConverter(t.Context(), office.Config{Office: of, Pictures: stages.PictureConverter(standinPictureStage(t, pictureListing, 1))})
+			conv, err := office.NewConverter(t.Context(), office.Config{Office: of, Pictures: standinPictureStage(t, pictureListing, 1).Converter()})
 			if err != nil {
 				t.Fatal(err)
 			}
-			stage := stages.NewOfficeStage(stages.OfficeConfig{Converter: conv, Version: stages.Versions(of)})
+			stage := adapter.NewOfficeStage(adapter.OfficeConfig{Converter: conv, Version: adapter.Versions(of)})
 			d := newDispatcher(t, dispatch.Stages{route.Office: stage}, dispatch.NewMemoryIndex(0))
 			events := dispatchAll(t, d, input(t, c.name, c.content), nil)
 			wantSteps(t, events, []step{{c.name, 0, c.outcome}})
