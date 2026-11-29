@@ -56,11 +56,11 @@ func TestClassify(t *testing.T) {
 		}
 	}
 	if err := adapter.PartErr(t.Context(), exit("gs", 1), 0); !errors.Is(err, dispatch.ErrRefused) {
-		t.Errorf("partErr of the content's: %v, want ErrRefused", err)
+		t.Errorf("PartErr of the content's: %v, want ErrRefused", err)
 	}
 	for _, named := range []error{dispatch.ErrEncrypted, dispatch.ErrReadElsewhere, dispatch.ErrNoProcessor} {
 		if err := adapter.PartErr(t.Context(), named, 0); err != named {
-			t.Errorf("partErr(%v) = %v, want it as it is", named, err)
+			t.Errorf("PartErr(%v) = %v, want it as it is", named, err)
 		}
 	}
 }

@@ -33,6 +33,7 @@ func TestAudioStageReal(t *testing.T) {
 		"e142ddb2f6d968dc33d2858f20ba456718b0335be22f3be7eafba3bd97a8cbd5.wav",
 		"b5f802b375656c7fd2d06b6bc76c6da71b2b67ddab2f72d0ad12f2dd22293af3.wav",
 	}
+	fixture := speechFixture(t)
 	sums := map[string][]string{}
 	for name, build := range audioRunners {
 		t.Run(name, func(t *testing.T) {
@@ -51,7 +52,7 @@ func TestAudioStageReal(t *testing.T) {
 			stage := adapter.NewAudioStage(adapter.AudioConfig{
 				Splitter: s, Version: adapter.Versions(ffmpeg, ffprobe), Request: audio.Request{Concurrency: 2},
 			})
-			path, err := filepath.Abs(speechFixture(t))
+			path, err := filepath.Abs(fixture)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -108,7 +109,7 @@ func TestAudioStageReal(t *testing.T) {
 	if e, c := sums["exec"], sums["container"]; len(sums) == 2 && !slices.Equal(e, c) {
 		t.Errorf("the exec runner prepared windows %q, the container runner %q", e, c)
 	}
-	if _, err := os.Stat(speechFixture(t)); err != nil {
+	if _, err := os.Stat(fixture); err != nil {
 		t.Errorf("the dispatcher removed the input: %v", err)
 	}
 }
