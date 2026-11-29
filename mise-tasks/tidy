@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Run go mod tidy in every Go module"
+set -eu
+export GOWORK=off
+for mod in $GO_MODULES; do
+  echo "tidy: $mod"
+  (cd "$mod" && go mod tidy)
+done

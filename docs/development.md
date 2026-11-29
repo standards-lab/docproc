@@ -4,12 +4,12 @@ The toolchain, Go, golangci-lint, actionlint, shellcheck, jq, marathon's lint-co
 lint-references, and the integration tier's 7zz, is pinned in [`mise.toml`](../mise.toml); each
 tool under `tools/` pins its own. Tasks run from the repository root, `mise run <task>`:
 
-- `check`: shellchecks the scripts, lints the workflows, tests the release workflow's tag
-  routing, and runs lint-context and lint-references; builds, vets, format-checks, fixes, tidies,
-  tests under the race detector, and lints every Go module, the base, both providers, and
-  cmd/docproc, each with the workspace off, then sqlints the postgres module's SQL; then runs each
-  tool's check. It is the unit tier: each package over its own testdata and a stand-in tool, the
-  readers replaying the tools' committed goldens in place. It reads no network and runs no real
+- `check`: builds, vets, format-checks, fixes, tidies, tests under the race detector, and lints
+  every Go module, the base, both providers, and cmd/docproc, each with the workspace off, then
+  sqlints the postgres module's SQL; then runs each tool's check; then shellchecks the scripts and
+  file tasks, lints the workflows, tests the release workflow's tag routing, and runs lint-context
+  and lint-references. It is the unit tier: each package over its own testdata and a stand-in tool,
+  the readers replaying the tools' committed goldens in place. It reads no network and runs no real
   tool but util-linux's `prlimit`, which the memory-bound tests need on PATH.
 - `test:integration`: the integration tier, under the `integration` build tag. It builds
   docproc-ooxml, docproc-mail, and docproc-onenote from this checkout through their publish tasks
@@ -29,6 +29,8 @@ tool under `tools/` pins its own. Tasks run from the repository root, `mise run 
   `integration:storage` the storage module's against its SeaweedFS. Each starts only its own
   service, runs its module's suite, and stops the service whether the suite passes or fails,
   printing its log on a failure.
+- `build`: builds cmd/docproc into the git-ignored `bin/`. `fmt` formats the Go source, and `tidy`
+  tidies every Go module.
 - `currency` and `upgrade`: report, then bump, every root pin behind its latest: the root mise pins,
   each Go module's go directive, direct requirements, and tool modules, the workflows' action pins,
   the compose image pins, and the image pins in the Go source, then each tool's. A pin the root
@@ -38,6 +40,31 @@ A Go module's release is a `vX.Y.Z` tag (`<module>/vX.Y.Z` for a nested module),
 `tools/<format>/vX.Y.Z`; the release workflow publishes each from its own changelog. The
 workflows are described in [CI and releases](ci.md), and each system tool's build configuration
 in [the tools' builds](tool-builds.md).
+
+## Where the tests sit
+
+Each package's tests are in its `test/` directory, as the external test package `<pkg>_test`,
+which drives only the package's exported API, with their fixtures in `test/testdata/`; the
+integration-tagged suites and each package's TestMain sit there too. A test that reads another
+package's fixtures names them through `tooltest.Testdata`, never by a relative path. Test helpers
+more than one test package uses are packages of their own: `internal/tooltest`,
+`internal/goldentest`, `internal/mediatest`, `dispatch/dispatchtest`,
+`stages/internal/stagestest`, and `cmd/docproc/internal/apptest`. The stage adapters are
+module-internal, in `stages/internal/adapter`, and their tests drive its exported API from
+`stages/internal/adapter/test/`.
+
+Two packages keep test files beside their source:
+
+- `cmd/docproc/internal/run`: `export_test.go`, the repository's one white-box file, exports
+  `SetBirth`, the hook for the birth-time probe, which a test can't reach deterministically
+  through the API, and `file_test.go`, the one test that uses it, stays beside it, since only a
+  test file in the package's directory sees the hook.
+- `cmd/docproc/integration`: the command's built-binary integration tier, a package at the
+  module's root, its harness untagged and its suite under the `integration` tag.
+
+An agent's scratch tests go in the agent area, `.agent/`, never in `test/`. The rules are in
+`architecture/standards/go-elemental/principles/tests-and-docs.md`, "The unit tier" and
+"Integration and acceptance suites".
 
 ## The root mise.toml
 
@@ -50,12 +77,12 @@ installs it either.
 
 Its environment:
 
-- `GO_MODULES`: the Go module directories, each with its own go.mod, which `check:go` checks in
-  turn, kept in sync with go.work's use list: the base module,
+- `GO_MODULES`: the Go module directories, each with its own go.mod, which the check's Go step
+  checks in turn, kept in sync with go.work's use list: the base module,
   `github.com/standards-lab/docproc`, at the root, then the storage and postgres provider modules
   and the cmd/docproc command module, which require it.
-- `TOOLS`: the system tools under `tools/`, each with its own mise.toml that pins its toolchain and
-  defines its `check`, `currency`, and `upgrade` tasks, which the root's tasks run in turn:
+- `TOOLS`: the system tools under `tools/`, each with its own mise.toml that pins its toolchain,
+  and its own `check`, `currency`, and `upgrade` tasks, which the root's tasks run in turn:
   docproc-ooxml (.NET), and docproc-mail and docproc-onenote (Rust).
 - `HOLDS`: the root's held pins, which currency reports as held and upgrade never moves: one line
   each, `<item> <pin>: <reason>`, the item named as currency names it (a Go module by its path, the
@@ -64,23 +91,34 @@ Its environment:
 - `DOCPROC_DSN`, `DOCPROC_S3_ENDPOINT`, `DOCPROC_S3_ACCESS_KEY`, and `DOCPROC_S3_SECRET_KEY`: the
   live tiers' servers, below.
 
-Its tasks:
+Its one-line tasks are inline in it; each multi-line task is a file task under
+[`mise-tasks/`](../mise-tasks). The agent's tasks are file tasks under `.agent/mise-tasks/`, which
+only `MISE_ENV=agent` loads, through [`mise.agent.toml`](../mise.agent.toml), the agent profile and
+the repository's only mise profile. `.claude/settings.json` sets `MISE_ENV=agent`, so an agent has
+a person's tasks and its own, and a person, with no profile set, has only theirs. Its tasks:
 
-- `check` is the one check: read-only and deterministic, stopping at the first failing part. It runs
-  the lint, then `check:go`, then each tool's check, so CI's lint, Go, and tool jobs run its three
-  parts apart. After each tool's check it writes the notices a release would pack for this
-  machine to nowhere, so a package the notices script can't give a notice for fails there, not at
-  the tag.
-- `check:go` builds, tests, and lints each module in `GO_MODULES` under the `.golangci.yml`
-  nearest it, outside any go.work, so each resolves its own pins as a consumer does; then it runs
-  sqlint over the postgres module's statements and migrations. sqlint is the postgres module's
-  tool, and resolves the engine `sqlint.toml` names through the module's own requirements.
-- `lint`: shellcheck, actionlint, the tag-routing test, then lint-context and lint-references,
-  each run before the task fails if any failed. A lint missing from PATH fails the task with
-  `FAIL: <lint> is not on PATH; run mise install`. actionlint shellchecks each workflow's `run:`
-  blocks too, with the shellcheck pinned in mise.toml. The release workflow's tag routing is a
-  script, so its test runs here, beside the workflow it routes. CI's lint job runs this task; the
-  check runs it first.
+- `check` is the one check: read-only and deterministic. It runs the step scripts under
+  [`scripts/check/`](../scripts/check) in turn: the Go step, the sqlint step, the tools step, then
+  the lints step. The first three stop the check at their first failure; CI's go and tool jobs
+  run them apart, and its lints job the last.
+- The Go step, `scripts/check/go.sh`, builds, tests, and lints each module in `GO_MODULES` under
+  the `.golangci.yml` nearest it, outside any go.work, so each resolves its own pins as a consumer
+  does.
+- The sqlint step, `scripts/check/sqlint.sh`, runs sqlint over the postgres module's statements
+  and migrations. sqlint is the postgres module's tool, and resolves the engine `sqlint.toml`
+  names through the module's own requirements, outside any go.work.
+- The tools step, `scripts/check/tools.sh`, runs each tool's check, then writes the notices a
+  release would pack for this machine to nowhere, so a package the notices script can't give a
+  notice for fails there, not at the tag.
+- The lints step, `scripts/check/lints.sh`, runs shellcheck over the shell scripts and the file
+  tasks, the tools' among them, actionlint, the tag-routing test, then lint-context and
+  lint-references, running each before the step fails if any failed. A lint missing from PATH
+  fails the step with `FAIL: <lint> is not on PATH; run mise install`. actionlint shellchecks each
+  workflow's `run:` blocks too, with the shellcheck pinned in mise.toml. The release workflow's tag
+  routing is a script, so its test runs here, beside the workflow it routes.
+- The agent's tasks each run one part of the check: `check:go`, `check:sqlint`, `check:tools`, and
+  `check:lints` one step each, and `test`, `vet`, and `lint` one gate of the Go step each, in
+  every module.
 - `test:integration`: each docproc tool is built from this checkout through its own publish task,
   and the three binaries alone are linked into a directory put ahead of everything else on PATH.
   Packages run in parallel, as the unit tier's do: each container test watches only the containers
@@ -157,18 +195,18 @@ hold the module to its own requirements.
   depguard, which holds the module to its allowed imports, nolintlint, which requires each
   suppression to name its linter and give a reason, and testpackage, which keeps tests black-box.
   testpackage's skip regexp is narrowed to `export_test.go`: tests live in `<pkg>_test` and drive
-  the exported API, and the one white-box file allowed is `export_test.go`. Its `allow-packages`
-  is narrowed from its default, `main`, so a command's tests are black-box too, in `main_test`. It
-  names only the empty package name, which no package has: an empty list leaves the default,
-  `main`, in force.
+  the exported API, and the one white-box file allowed is `export_test.go`
+  ([above](#where-the-tests-sit)). Its `allow-packages` is narrowed from its default, `main`, so a
+  command's tests are black-box too, in `main_test`. It names only the empty package name, which
+  no package has: an empty list leaves the default, `main`, in force.
 - depguard's allow entries match by prefix unless they end in `$`, so each module's entries are
   anchored: the module as itself or a package under it (not a sibling like `docproc-extra`). The
   longest match wins, so the deny entries keep the other modules out despite docproc's prefix,
   and a test helper out of the production files despite its module's.
-- The base module depends on nothing but the standard library (`unsafe` among it, which `waitid`
-  in `tool/exec.go` uses) and `golang.org/x/text`'s packages, which the text stage decodes
-  through (`stages/text.go`), so no package imports a model client. The rule covers every Go
-  file, tests included: they drive the API with the same imports plus the module itself. The deny
+- The base module depends on nothing but the standard library (`unsafe` among it, which `waitid` in
+  `tool/exec.go` uses) and `golang.org/x/text`'s packages, which the text stage decodes through
+  (`stages/internal/adapter/text.go`), so no package imports a model client. The rule covers every
+  Go file, tests included: they drive the API with the same imports plus the module itself. The deny
   entries keep the storage, postgres, and cmd/docproc modules, which require the base, out of it.
 - The storage module requires the standard library, docproc's base packages, whose
   `dispatch.Content` it implements, and go-storage's `Client` it stores through; its tests add
@@ -184,12 +222,12 @@ hold the module to its own requirements.
   tests add go-core's graphtest, which imports testing and so stays out of the module's own
   packages.
 
-[`postgres/sqlint.toml`](../postgres/sqlint.toml) holds the postgres module's SQL conventions,
-run by `check:go` from that directory. The engine names the native forms a standard-tier file may
-not use, and the sources name the pattern catalogs the statements' includes resolve against:
-sqlate's own. The base module holds no SQL. The index's statements are named for their operation,
-the delimiter kept out of comments and literals, and no native form in a standard-tier file; a
-native file is exempt by its tier and carries its port note. The migrations role has no
+[`postgres/sqlint.toml`](../postgres/sqlint.toml) holds the postgres module's SQL conventions, run
+by the check's sqlint step from that directory. The engine names the native forms a standard-tier
+file may not use, and the sources name the pattern catalogs the statements' includes resolve
+against: sqlate's own. The base module holds no SQL. The index's statements are named for their
+operation, the delimiter kept out of comments and literals, and no native form in a standard-tier
+file; a native file is exempt by its tier and carries its port note. The migrations role has no
 native-forms check; the DDL is PostgreSQL's, the only engine's.
 
 ## The compose harness

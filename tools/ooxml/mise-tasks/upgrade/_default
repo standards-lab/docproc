@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Bump every mise tool in this file, every direct NuGet package, and every fixture generator package to its latest, rewriting mise.toml, the csproj files, the lock files in locked form, generate.py, and its lock"
+set -euo pipefail
+config=$(realpath mise.toml)
+tools=$(mise outdated --bump --no-global --json |
+  jq -r --arg config "$config" 'to_entries[] | select(.value.source.path == $config and .value.bump != null) |
+    "\(.key)@\(.value.bump)"')
+for tool in $tools; do
+  mise use --path mise.toml "$tool"
+done
+mise run upgrade:packages

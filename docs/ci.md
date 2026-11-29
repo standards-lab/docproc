@@ -10,17 +10,19 @@ through mise-action or a task's auto-install.
 ## CI
 
 CI runs on every pull request into main, every push to main, and on demand. A newer run on the
-same ref cancels the one it supersedes.
+same ref cancels the one it supersedes. The go and lints jobs run the check's step scripts under
+`scripts/check/` directly, and the tool and integration jobs run a person's tasks; no job sets
+`MISE_ENV=agent` or runs an agent's task.
 
 - **changes** decides which of the tool, go, and integration jobs run, through one paths filter
   each.
 - **tool**: each system tool's check runs once per runner, natively on x64 and arm64, followed by
   its third-party notices, but only when the tool's directory or the wiring every tool shares
   changed.
-- **go**: the root's `check:go` on both runners, only when what the Go modules build or read
-  changed.
-- **lint**: the root's `lint`, shellcheck and actionlint, the release workflow's tag-routing test,
-  and lint-context and lint-references, on every run, since a lint reads the whole tree.
+- **go**: the check's Go and sqlint steps on both runners, only when what the Go modules build or
+  read changed.
+- **lints**: the check's lints step, shellcheck and actionlint, the release workflow's tag-routing
+  test, and lint-context and lint-references, on every run, since a lint reads the whole tree.
 - **integration**: the provider modules' live tiers against the compose harness, on a push to main
   when what they build or run against changed and on demand, never on a pull request.
 - **memory-floor** measures docproc-ooxml's memory floor on both runners, on demand alone
@@ -31,33 +33,33 @@ same ref cancels the one it supersedes.
 
 ### The paths filters
 
-The tools filter has one filter per tool, named as its directory under `tools/`, so the filters
-that match are the matrix's tools. Each begins with the wiring every tool shares, anchored on the
-first: the CI workflow, the root mise.toml its check loads, and `tools/`'s scripts and envelope
-table. A Rust tool's adds the Rust tools' shared files, anchored on the first Rust tool: the shared
-envelope crate's directory, which each Rust tool's check tests against its own lock, and the
-standard library's and musl's notices every Rust tool's notices end with. So a change to either
-runs every Rust tool, and no .NET one.
+The tools filter has one filter per tool, named as its directory under `tools/`, so the filters that
+match are the matrix's tools. Each begins with the wiring every tool shares, anchored on the first:
+the CI workflow, the root mise.toml its check loads, the root's tasks and step scripts, and
+`tools/`'s scripts and envelope table. A Rust tool's adds the Rust tools' shared files, anchored on
+the first Rust tool: the shared envelope crate's directory, which each Rust tool's check tests
+against its own lock, and the standard library's and musl's notices every Rust tool's notices end
+with. So a change to either runs every Rust tool, and no .NET one.
 
 The go filter is what the Go modules build or read: their sources, go.mod and go.sum files (the
 storage, postgres, and cmd/docproc modules', and `tools/go.mod`, the boundary that keeps the tools
 out of the base module, among them), any testdata, each module's lint config, the postgres module's
-SQL and the `sqlint.toml` check:go lints it under, the CI workflow, and the root mise.toml check:go
-runs from; and, in the tools' trees, only what the Go tests read in place: the shared envelope cases
-and each tool's committed goldens and expected outputs. A change to a tool's code alone doesn't run
-it.
+SQL and the `sqlint.toml` the sqlint step lints it under, the CI workflow, the root mise.toml the
+steps run under, and the root's tasks and step scripts; and, in the tools' trees, only what the Go
+tests read in place: the shared envelope cases and each tool's committed goldens and expected
+outputs. A change to a tool's code alone doesn't run it.
 
 The integration filter is what the provider modules' live tiers build or run against: the storage
 and postgres modules' sources, go.mod and go.sum, testdata, and the postgres module's SQL, never
 their docs; each requires the base module at its released version, not this tree's, so a change to
-the base alone doesn't run them. Then the compose harness, the CI workflow, and the root mise.toml
-that defines the integration tasks and the harness's environment.
+the base alone doesn't run them. Then the compose harness, the CI workflow, the root mise.toml that
+sets the harness's environment, and the root's tasks, which define the integration tasks.
 
 ### The jobs' toolchains and caches
 
-- The lint job needs only the root's shellcheck, actionlint, and marathon pin, which provides
+- The lints job needs only the root's shellcheck, actionlint, and marathon pin, which provides
   lint-context and lint-references, not its Go toolchain; the routing test needs bash alone.
-- `check:go` needs only the root's Go toolchain and golangci-lint. Its cache holds the modules
+- The go job needs only the root's Go toolchain and golangci-lint. Its cache holds the modules
   go.sum pins, as downloaded, and the build cache; both are keyed on go.sum, the build cache being
   only a speedup the go command checks entry by entry.
 - A tool's job: NativeAOT links with clang against zlib, so a .NET tool (a `.slnx`) alone needs

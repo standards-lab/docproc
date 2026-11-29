@@ -21,7 +21,7 @@ namespace Docproc.Mail.Generator;
 public static class Fixtures
 {
     const string Note =
-        "Written by the generator (MISE_ENV=fixtures mise run fixtures); edit layout.json, the "
+        "Written by the generator (mise -C generator run fixtures); edit layout.json, the "
         + ".eml sources or the item sources, never this file. Each output was built twice in the "
         + "run, and byte_stable is whether the two builds were identical. Neither format is: PST Builder 1.3.0 writes a "
         + "random store UID and a random search key per message (Guid.NewGuid), and MsgKit 3.0.6 "

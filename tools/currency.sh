@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # currency reports, or upgrades, one Rust system tool's pins: its crates, direct and indirect, in
 # its Cargo.lock and the shared envelope's, the crates of both locked graphs with a RustSec
-# advisory, and the mise tools its directory's mise files pin. A pin the tool's HOLDS list names is reported as held and never moved. report prints each
-# line prefixed with the tool's directory and exits 1 when it reports any pin that isn't held. Each
-# Rust tool's currency and upgrade tasks run it by the tool's name.
+# advisory, and the mise tools its mise.toml and its subdirectories' pin. A pin the tool's HOLDS
+# list names is reported as held and never moved. report prints each line prefixed with the tool's
+# directory and exits 1 when it reports any pin that isn't held. Each Rust tool's currency and
+# upgrade tasks run it by the tool's name.
 #
 # usage: tools/currency.sh <format> <report|upgrade>
 #   format  the Rust tool's directory under tools/, such as mail
@@ -41,27 +42,23 @@ escape_regex() {
 	sed 's/[][\\.*^$|+?(){}]/\\&/g' <<<"$1"
 }
 
-mise_envs() {
+mise_configs() {
 	local file
-	for file in "$tool"/mise.*.toml; do
-		if [ ! -e "$file" ]; then
-			continue
+	for file in "$tool"/mise.toml "$tool"/*/mise.toml; do
+		if [ -e "$file" ]; then
+			dirname "$file"
 		fi
-		file=${file##*/mise.}
-		file=${file%.toml}
-		if [ "$file" != local ]; then
-			echo "$file"
-		fi
-	done | paste -sd, -
+	done
 }
 
 outdated_mise_tools() {
-	local envs
-	envs=$(mise_envs) || return
-	MISE_ENV=$envs mise -C "$tool" outdated --bump --json |
-		jq -r --arg dir "$dir" 'to_entries[] |
-			select(.value.bump != null and (.value.source.path | startswith($dir + "/mise."))) |
-			"\(.value.source.path | split("/") | last) \(.key) \(.value.requested) \(.value.bump)"'
+	local config scanned
+	while read -r config; do
+		scanned=$(mise -C "$config" outdated --bump --json) || return
+		jq -r --arg config "$PWD/$config/mise." --arg dir "$dir/" 'to_entries[] |
+			select(.value.bump != null and (.value.source.path | startswith($config))) |
+			"\(.value.source.path | ltrimstr($dir)) \(.key) \(.value.requested) \(.value.bump)"' <<<"$scanned" || return
+	done < <(mise_configs)
 }
 
 outdated_crates() {

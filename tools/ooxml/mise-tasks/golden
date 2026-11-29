@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="Publish the CLI with NativeAOT and re-record each fixture's .jsonl and .stderr golden, and a refused fixture's .exit, from it; the check never runs it; writes only bin/, obj/, .state/, and the goldens"
+set -euo pipefail
+export PATH="$DOTNET_ROOT:$PATH"
+case "$(uname -m)" in
+  x86_64) rid=linux-x64 ;;
+  aarch64) rid=linux-arm64 ;;
+  *) echo "golden: no runtime identifier for $(uname -m)"; exit 1 ;;
+esac
+dotnet restore DocprocOoxml.slnx --locked-mode
+dotnet publish src/Docproc.Ooxml --no-restore -c Release -r "$rid" -warnaserror -o .state/aot
+golden=test/Docproc.Ooxml.Tests/Expected
+rm -rf "$golden"
+for fixture in fixtures/generated/*/* fixtures/realworld/*/*; do
+  case "$fixture" in
+    *.docx | *.xlsx | *.pptx | *.doc) ;;
+    *) continue ;;
+  esac
+  stem="$golden/${fixture#fixtures/}"
+  stem="${stem%.*}"
+  mkdir -p "$(dirname "$stem")"
+  status=0
+  .state/aot/docproc-ooxml "$fixture" >"$stem.jsonl" 2>"$stem.stderr" || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "$status" >"$stem.exit"
+    echo "golden: $fixture exited $status"
+  fi
+done
+echo "golden: $(find "$golden" -name '*.jsonl' | wc -l) fixtures recorded"

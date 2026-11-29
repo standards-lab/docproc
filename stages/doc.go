@@ -6,8 +6,9 @@
 // route; either way the route has no processor yet. Its [Set] holds the stages, and the stage
 // table a host reports, dispatch's Tool and Row, one row per route.
 //
-// The stage adapters are this package's, unexported, each a dispatch.Stage over its format
-// package and the tools it requires, with no partial mode: a stage has its tools, or isn't wired.
+// The stage adapters are module-internal, in stages/internal/adapter, each a dispatch.Stage over
+// its format package and the tools it requires, with no partial mode: a stage has its tools, or
+// isn't wired.
 //
 //   - document, route.Document: a PDF through gs, qpdf, pdfdetach, and pdftotext: qpdf's finding
 //     that it needs a password raised as the part's flag, then dispatch.ErrEncrypted; its
@@ -34,8 +35,8 @@
 //   - video, route.Video: the plan record, then frames and windows from one ffmpeg run.
 //   - text, route.Text: text decoded to UTF-8.
 //
-// A stage's outcome is classified once, here, from the facts package tool reports, for a unit of
-// a part and for a part alike:
+// A stage's outcome is classified once, in the adapters, from the facts package tool reports, for
+// a unit of a part and for a part alike:
 //
 //	the content's, recorded  the tool exited nonzero by its own code: a docproc tool's 3 and 4,
 //	                         gs's 1, qpdf's 2, 7zz's 8 (out of memory), and every other tool's
@@ -62,9 +63,9 @@
 // a permanent gap. A death by a signal under a memory bound names the bound, as in "killed by
 // SIGABRT under a 256 MiB memory bound".
 //
-// Three rules are each this package's once:
+// Three rules are each the adapters' once:
 //
-//   - classify reads a unit's or a part's failure by the table above.
+//   - Classify reads a unit's or a part's failure by the table above.
 //   - Each stage's identity hashes its format package's request resolved, every default filled
 //     and each field that changes no output tagged out of its JSON, with the adapters' version,
 //     and the office stage's own version too, raised when it reads content it ended unread, so

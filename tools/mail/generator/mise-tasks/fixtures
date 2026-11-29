@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Regenerate the generated .pst and .msg fixtures and their manifest from the .eml and item sources, reporting any drift from the committed ones; the check never runs it"
+set -euo pipefail
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet run -c Release -- fixtures ../tests/fixtures/generated

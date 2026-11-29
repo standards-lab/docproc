@@ -59,13 +59,15 @@ dispatch                   the walk over an input's parts, the Stage contract an
                              imports route and inspect only, any 64-bit platform
 dispatch/dispatchtest      the Index and Content conformance suites and the fixture stage
 stages                     Build and its Options, Routes and ParseRoutes, the stage
-                             adapters, unexported, the failure classification, the
+                             adapters, module-internal, the failure classification, the
                              identities
 settings                   a run's settings as one JSON object, validated and assembled
                              into stages.Options, dispatch.Limits, and the release and
                              output-writes bounds
 internal/tooltest,         test helpers: the unit tier's stand-in tool, golden sums, and
   goldentest, mediatest      media's stand-in ffmpeg run
+stages/internal/stagestest test helpers the stages and adapter tests share: the stages'
+                             stand-in programs and stages, and the dispatch helpers
 rundir, rundir/schema      cmd/docproc's run directory: its shapes, read and written
 metadata                   the metadata records' shapes, one per format; imports dispatch
                              only
@@ -775,8 +777,8 @@ output without them and nothing clears them. `Tool.Err` stays local beside its t
 sniffing of an input, which is the host's record's (`rundir/schema`'s `File`).
 
 `stages` is docproc's shipped wiring, so `cmd/docproc` and Bunrei wire the same stages from the
-tools a host holds. It holds the stage adapters, unexported: a stage has its tools or doesn't
-exist, so no adapter has a partial mode.
+tools a host holds. It holds the stage adapters, module-internal in `stages/internal/adapter`: a
+stage has its tools or doesn't exist, so no adapter has a partial mode.
 
 ```go
 package stages

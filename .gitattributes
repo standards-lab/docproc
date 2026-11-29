@@ -1,10 +1,10 @@
 # Fixtures pinned byte for byte, which git never converts.
 # See docs/development.md
-audio/testdata/speech.* -text
-audio/testdata/speech-tagged.mp3 -text
-audio/testdata/*.ffprobe.json -text
-office/testdata/rtf/** -text
-rundir/testdata/** -text
-document/testdata/malformed/** -text
-document/testdata/info/** -text
-picture/testdata/exif-* -text
+audio/test/testdata/speech.* -text
+audio/test/testdata/speech-tagged.mp3 -text
+audio/test/testdata/*.ffprobe.json -text
+office/test/testdata/rtf/** -text
+rundir/test/testdata/** -text
+document/test/testdata/malformed/** -text
+document/test/testdata/info/** -text
+picture/test/testdata/exif-* -text

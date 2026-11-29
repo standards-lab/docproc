@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#MISE description="Report every NuGet package behind its latest or with a known vulnerability, every fixture generator package and mise tool behind its latest; writes only obj/"
+set -euo pipefail
+export PATH="$DOTNET_ROOT:$PATH"
+stale=0
+report() {
+  echo "tools/ooxml: $1"
+  stale=1
+}
+dotnet restore DocprocOoxml.slnx --locked-mode >/dev/null
+
+packages=$(dotnet list DocprocOoxml.slnx package --outdated --format json |
+  jq -r '.projects[] | .path as $p | .frameworks[]?.topLevelPackages[]? |
+    "\($p | split("/") | last): \(.id) \(.requestedVersion) -> \(.latestVersion)"')
+while read -r line; do
+  [ -n "$line" ] && report "$line"
+done <<<"$packages"
+
+vulnerable=$(dotnet list DocprocOoxml.slnx package --vulnerable --include-transitive --format json |
+  jq -r '.projects[] | .path as $p | .frameworks[]? | (.topLevelPackages[]?, .transitivePackages[]?) |
+    select(.vulnerabilities) | .id as $id | .resolvedVersion as $v | .vulnerabilities[] |
+    "\($p | split("/") | last): \($id) \($v) vulnerable (\(.severity)): \(.advisoryurl)"')
+while read -r line; do
+  [ -n "$line" ] && report "$line"
+done <<<"$vulnerable"
+
+generator=$(uv tree -q --script fixtures/generate.py --outdated --depth 0 --locked | sed -n '/(latest: /p')
+while read -r line; do
+  [ -n "$line" ] && report "fixtures/generate.py: $line"
+done <<<"$generator"
+
+outdated=$(mise outdated --bump --local --json |
+  jq -r 'to_entries[] | "mise.toml: \(.key) \(.value.requested) -> \(.value.bump)"')
+while read -r line; do
+  [ -n "$line" ] && report "$line"
+done <<<"$outdated"
+
+exit "$stale"

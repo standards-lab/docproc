@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Build the three docproc tools from this checkout, put them first on PATH, and run every Go module's integration tier, cmd/docproc's over the built docproc, the provider modules' against the compose harness; writes only the tools' build output and temporary directories"
+set -eu
+export GOWORK=off
+bin=$(mktemp -d)
+trap 'rm -rf "$bin"' EXIT
+for tool in $TOOLS; do
+  echo "test:integration: building tools/$tool"
+  mise -C "$MISE_PROJECT_ROOT/tools/$tool" run publish
+  ln -s "$MISE_PROJECT_ROOT/tools/$tool/.state/publish/docproc-$tool" "$bin/docproc-$tool"
+done
+export PATH="$bin:$PATH"
+for tool in $TOOLS; do
+  echo "test:integration: $(command -v "docproc-$tool"): $("docproc-$tool" --version | head -n 1)"
+done
+echo "test:integration: $(command -v 7zz)"
+rc=0
+echo "test:integration: ."
+(cd "$MISE_PROJECT_ROOT" && go test -tags integration ./...) || rc=1
+echo "test:integration: cmd/docproc"
+(cd "$MISE_PROJECT_ROOT/cmd/docproc" && go test -tags integration -count=1 ./integration/) || rc=1
+mise -C "$MISE_PROJECT_ROOT" run integration || rc=1
+exit $rc

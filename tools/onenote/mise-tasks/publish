@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Build the static musl release binary for this machine from the locked crate graph; writes only target/ and .state/publish/"
+set -euo pipefail
+export PATH="$CARGO_HOME/bin:$PATH"
+target="$(uname -m)-unknown-linux-musl"
+cargo build --release --locked --target "$target"
+rm -rf .state/publish
+mkdir -p .state/publish
+cp "target/$target/release/docproc-onenote" .state/publish/

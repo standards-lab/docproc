@@ -999,7 +999,7 @@ The whole-file run, one process for the 915 pages, is for context.
 ### What doesn't improve
 
 - The paragraphs of columns that line up may alternate between the columns: pdftotext reads
-  `document/testdata/clean.pdf`'s page 2, two columns of paragraphs side by side, a paragraph
+  `document/test/testdata/clean.pdf`'s page 2, two columns of paragraphs side by side, a paragraph
   from each in turn.
 - A word hyphenated at a line's end is joined, its hyphen dropped: `informa-` and `tion` read as
   `information`.

@@ -19,6 +19,7 @@ import (
 	"github.com/standards-lab/docproc/picture"
 	"github.com/standards-lab/docproc/route"
 	"github.com/standards-lab/docproc/sevenzip"
+	"github.com/standards-lab/docproc/stages/internal/adapter"
 	"github.com/standards-lab/docproc/tool"
 )
 
@@ -147,17 +148,19 @@ type stage struct {
 	build func(ctx context.Context, t tools, opts Options) (dispatch.Stage, error)
 }
 
+var needs = adapter.Needs()
+
 var table = []stage{
-	{route.Document, []string{"gs", "qpdf", "pdfdetach", "pdftotext", "pdfinfo"}, buildDocument},
-	{route.Office, []string{"docproc-ooxml", "soffice", "magick"}, buildOffice},
-	{route.VisionConverted, []string{"magick", "soffice"}, buildPicture},
-	{route.Vision, []string{"magick"}, buildVision},
-	{route.Nested, []string{"docproc-mail"}, buildEmail},
-	{route.OneNote, []string{"docproc-onenote"}, buildOneNote},
-	{route.Archive, []string{"7zz"}, buildArchive},
-	{route.Audio, []string{"ffmpeg", "ffprobe"}, buildAudio},
-	{route.Video, []string{"ffmpeg", "ffprobe"}, buildVideo},
-	{route.Text, nil, func(context.Context, tools, Options) (dispatch.Stage, error) { return newTextStage(), nil }},
+	{route.Document, needs[route.Document], buildDocument},
+	{route.Office, needs[route.Office], buildOffice},
+	{route.VisionConverted, needs[route.VisionConverted], buildPicture},
+	{route.Vision, needs[route.Vision], buildVision},
+	{route.Nested, needs[route.Nested], buildEmail},
+	{route.OneNote, needs[route.OneNote], buildOneNote},
+	{route.Archive, needs[route.Archive], buildArchive},
+	{route.Audio, needs[route.Audio], buildAudio},
+	{route.Video, needs[route.Video], buildVideo},
+	{route.Text, needs[route.Text], func(context.Context, tools, Options) (dispatch.Stage, error) { return adapter.NewTextStage(), nil }},
 }
 
 // Routes returns the ten routes docproc wires a stage for, in the stage table's order.
@@ -264,7 +267,7 @@ func Build(ctx context.Context, lookup Lookup, opts Options) (Set, error) {
 			for _, program := range s.needs {
 				ts = append(ts, built[program])
 			}
-			row.Tools = versions(ts...)
+			row.Tools = adapter.Versions(ts...)
 			set.Stages[s.route] = st
 		}
 		set.Rows = append(set.Rows, row)
@@ -316,9 +319,9 @@ func buildDocument(_ context.Context, t tools, opts Options) (dispatch.Stage, er
 	}
 	req := opts.Document
 	req.Concurrency = opts.concurrency()
-	return newDocumentStage(documentConfig{
+	return adapter.NewDocumentStage(adapter.DocumentConfig{
 		Preparer: document.NewPreparer(cfg), QPDF: q, PDFDetach: detach, PDFInfo: info,
-		Version: versions(gs, qt, dt, tt, it), Request: req, Inspect: opts.Inspect, Memory: opts.Memory,
+		Version: adapter.Versions(gs, qt, dt, tt, it), Request: req, Inspect: opts.Inspect, Memory: opts.Memory,
 	}), nil
 }
 
@@ -336,8 +339,8 @@ func buildOffice(ctx context.Context, t tools, opts Options) (dispatch.Stage, er
 	if err != nil {
 		return nil, err
 	}
-	return newOfficeStage(officeConfig{
-		Converter: c, Version: versions(of, t["soffice"], t["magick"]),
+	return adapter.NewOfficeStage(adapter.OfficeConfig{
+		Converter: c, Version: adapter.Versions(of, t["soffice"], t["magick"]),
 		MetafileScale: opts.Picture.MetafileScale, Memory: opts.Memory,
 	}), nil
 }
@@ -351,8 +354,8 @@ func buildPicture(ctx context.Context, t tools, opts Options) (dispatch.Stage, e
 	if err != nil {
 		return nil, err
 	}
-	return newPictureStage(pictureConfig{
-		Converter: p, EXIF: r, Version: versions(t["magick"], t["soffice"]), Request: opts.Picture, Memory: opts.Memory,
+	return adapter.NewPictureStage(adapter.PictureConfig{
+		Converter: p, EXIF: r, Version: adapter.Versions(t["magick"], t["soffice"]), Request: opts.Picture, Memory: opts.Memory,
 	}), nil
 }
 
@@ -362,7 +365,7 @@ func buildVision(_ context.Context, t tools, opts Options) (dispatch.Stage, erro
 	if err != nil {
 		return nil, err
 	}
-	return newVisionStage(visionConfig{EXIF: r, Version: versions(mg), Memory: opts.Memory}), nil
+	return adapter.NewVisionStage(adapter.VisionConfig{EXIF: r, Version: adapter.Versions(mg), Memory: opts.Memory}), nil
 }
 
 func buildEmail(_ context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -371,7 +374,7 @@ func buildEmail(_ context.Context, t tools, opts Options) (dispatch.Stage, error
 	if err != nil {
 		return nil, err
 	}
-	return newEmailStage(emailConfig{Reader: r, Version: versions(mail), Memory: opts.Memory}), nil
+	return adapter.NewEmailStage(adapter.EmailConfig{Reader: r, Version: adapter.Versions(mail), Memory: opts.Memory}), nil
 }
 
 func buildOneNote(_ context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -380,7 +383,7 @@ func buildOneNote(_ context.Context, t tools, opts Options) (dispatch.Stage, err
 	if err != nil {
 		return nil, err
 	}
-	return newOneNoteStage(onenoteConfig{Reader: r, Version: versions(on), Memory: opts.Memory}), nil
+	return adapter.NewOneNoteStage(adapter.OneNoteConfig{Reader: r, Version: adapter.Versions(on), Memory: opts.Memory}), nil
 }
 
 func buildArchive(_ context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -389,7 +392,7 @@ func buildArchive(_ context.Context, t tools, opts Options) (dispatch.Stage, err
 	if err != nil {
 		return nil, err
 	}
-	return newArchiveStage(archiveConfig{SevenZip: r, Version: versions(sz), Inspect: opts.Inspect, Memory: opts.Memory}), nil
+	return adapter.NewArchiveStage(adapter.ArchiveConfig{SevenZip: r, Version: adapter.Versions(sz), Inspect: opts.Inspect, Memory: opts.Memory}), nil
 }
 
 func buildAudio(_ context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -400,7 +403,7 @@ func buildAudio(_ context.Context, t tools, opts Options) (dispatch.Stage, error
 	}
 	req := opts.Audio
 	req.Concurrency = opts.concurrency()
-	return newAudioStage(audioConfig{Splitter: s, Version: versions(ff, fp), Request: req, Memory: opts.Memory}), nil
+	return adapter.NewAudioStage(adapter.AudioConfig{Splitter: s, Version: adapter.Versions(ff, fp), Request: req, Memory: opts.Memory}), nil
 }
 
 func buildVideo(_ context.Context, t tools, opts Options) (dispatch.Stage, error) {
@@ -409,5 +412,5 @@ func buildVideo(_ context.Context, t tools, opts Options) (dispatch.Stage, error
 	if err != nil {
 		return nil, err
 	}
-	return newVideoStage(videoConfig{Streamer: s, Version: versions(ff, fp), Request: opts.Video, Memory: opts.Memory}), nil
+	return adapter.NewVideoStage(adapter.VideoConfig{Streamer: s, Version: adapter.Versions(ff, fp), Request: opts.Video, Memory: opts.Memory}), nil
 }

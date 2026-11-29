@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"path"
 	"path/filepath"
 )
 
@@ -45,14 +44,6 @@ func isMediaName(name string) bool {
 	}
 	rest := name[hashLen:]
 	return rest == "" || rest[0] == '.' && isExtension(rest[1:])
-}
-
-func mediaName(sha256, stored string) string {
-	ext := path.Ext(path.Base("/" + stored))
-	if ext == "" || !isExtension(ext[1:]) {
-		return sha256
-	}
-	return sha256 + ext
 }
 
 func isExtension(ext string) bool {

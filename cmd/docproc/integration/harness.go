@@ -30,7 +30,7 @@ var hostBounds = []string{
 // run still going after it is a stall, killed, failing its test with its output.
 const Bound = 10 * processtest.Failsafe
 
-const fixtureList = "stages/testdata/fixtures.tsv"
+const fixtureList = "stages/test/testdata/fixtures.tsv"
 
 // ErrNoFixtures is what [ReadFixtures] fails with when the fixture tree is absent.
 var ErrNoFixtures = errors.New("integration: no fixture tree")
@@ -232,9 +232,9 @@ func Fixtures(t testing.TB) []string {
 }
 
 // ReadFixtures returns the absolute paths of the committed fixtures of the repository at repo, in
-// the order its list, stages/testdata/fixtures.tsv, names them. It fails matching [ErrNoFixtures],
-// naming the list, when the list is absent, as it is outside a docproc checkout, and names every
-// fixture the list names that is missing from the tree.
+// the order its list, stages/test/testdata/fixtures.tsv, names them. It fails matching
+// [ErrNoFixtures], naming the list, when the list is absent, as it is outside a docproc checkout,
+// and names every fixture the list names that is missing from the tree.
 func ReadFixtures(repo string) ([]string, error) {
 	repo, err := filepath.Abs(repo)
 	if err != nil {

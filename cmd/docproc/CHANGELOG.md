@@ -10,6 +10,15 @@ postgres modules, and each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+### Changed
+
+- Each package's tests sit in its `test/` directory as an external test package
+  (`<pkg>/test/*_test.go`), with its fixtures in `<pkg>/test/testdata/`, except two: the
+  built-binary tier in `integration/`, and `internal/run`'s test of its birth-time probe hook, which
+  stays beside its `export_test.go`. The command line, run directory, and exit codes don't change.
+- `mise run build` at the repository root writes the docproc command to the git-ignored
+  `bin/docproc`.
+
 ## [v0.2.9] - 2026-11-28
 
 This release reads its run bounds through the docproc base module's new package `settings`, at

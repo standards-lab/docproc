@@ -63,7 +63,7 @@ Tasks run from the repository root, `mise run <task>`:
   harness's SeaweedFS alone, runs the `Content` suite over go-storage's `s3` provider against its
   S3 gateway, each test in a bucket of its own, and stops the service whether the suite passes or
   fails, printing its log on a failure. `integration` runs it after the postgres module's, and
-  `test:integration` after the base module's integration tier.
+  `test:integration` after the base module's and cmd/docproc's integration tiers.
 
 SeaweedFS listens on port 8334; `DOCPROC_SEAWEEDFS_PORT` moves it, and `DOCPROC_S3_ENDPOINT` in
 the root `mise.toml` follows. The tier reads `DOCPROC_S3_ENDPOINT`, `DOCPROC_S3_ACCESS_KEY`, and
