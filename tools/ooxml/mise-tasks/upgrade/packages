@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Bump every direct NuGet package and fixture generator package to its latest, rewriting the lock files in locked form; upgrade runs it after the mise tools"
+#MISE hide=true
+set -euo pipefail
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet restore DocprocOoxml.slnx --force-evaluate >/dev/null
+packages=$(dotnet list DocprocOoxml.slnx package --outdated --format json |
+  jq -r '.projects[] | .path as $p | .frameworks[]?.topLevelPackages[]? | "\($p) \(.id) \(.latestVersion)"')
+while read -r project id version; do
+  [ -n "$project" ] && dotnet package add "$id" --project "$project" --version "$version" --no-restore
+done <<<"$packages"
+dotnet restore DocprocOoxml.slnx --force-evaluate >/dev/null
+dotnet restore DocprocOoxml.slnx --locked-mode >/dev/null
+
+generator=$(uv tree -q --script fixtures/generate.py --outdated --depth 0 --locked |
+  sed -n 's/^\([^ ]*\) v\([^ ]*\) (latest: v\([^)]*\))$/\1 \2 \3/p')
+while read -r name pinned latest; do
+  [ -n "$name" ] && sed -i "1,/^# \/\/\/\$/s/\"$name==$pinned\"/\"$name==$latest\"/" fixtures/generate.py
+done <<<"$generator"
+uv lock -q --script fixtures/generate.py
+uv lock -q --script fixtures/generate.py --check

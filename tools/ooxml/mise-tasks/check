@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#MISE description="Restore the locked package graph, format, build, publish the CLI with NativeAOT, and test, the CLI tests on the published binary, all warnings as errors; writes only bin/, obj/, and .state/"
+set -euo pipefail
+export PATH="$DOTNET_ROOT:$PATH"
+case "$(uname -m)" in
+  x86_64) rid=linux-x64 ;;
+  aarch64) rid=linux-arm64 ;;
+  *) echo "check: no runtime identifier for $(uname -m)"; exit 1 ;;
+esac
+dotnet restore DocprocOoxml.slnx --locked-mode
+dotnet format DocprocOoxml.slnx --verify-no-changes --no-restore
+dotnet build DocprocOoxml.slnx --no-restore -warnaserror
+dotnet publish src/Docproc.Ooxml --no-restore -c Release -r "$rid" -warnaserror -o .state/aot
+dotnet test --solution DocprocOoxml.slnx --no-build
+.state/aot/docproc-ooxml --version

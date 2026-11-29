@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Publish the release binary for this machine's runtime identifier from the locked package graph, its version the csproj's alone; writes only bin/, obj/, and .state/publish/"
+set -euo pipefail
+export PATH="$DOTNET_ROOT:$PATH"
+case "$(uname -m)" in
+  x86_64) rid=linux-x64 ;;
+  aarch64) rid=linux-arm64 ;;
+  *) echo "publish: no runtime identifier for $(uname -m)"; exit 1 ;;
+esac
+dotnet restore DocprocOoxml.slnx --locked-mode
+rm -rf .state/publish
+dotnet publish src/Docproc.Ooxml --no-restore -c Release -r "$rid" -warnaserror \
+  -p:IncludeSourceRevisionInInformationalVersion=false -o .state/publish

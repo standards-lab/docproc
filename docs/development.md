@@ -56,8 +56,8 @@ Its environment:
   checks in turn, kept in sync with go.work's use list: the base module,
   `github.com/standards-lab/docproc`, at the root, then the storage and postgres provider modules
   and the cmd/docproc command module, which require it.
-- `TOOLS`: the system tools under `tools/`, each with its own mise.toml that pins its toolchain and
-  defines its `check`, `currency`, and `upgrade` tasks, which the root's tasks run in turn:
+- `TOOLS`: the system tools under `tools/`, each with its own mise.toml that pins its toolchain,
+  and its own `check`, `currency`, and `upgrade` tasks, which the root's tasks run in turn:
   docproc-ooxml (.NET), and docproc-mail and docproc-onenote (Rust).
 - `HOLDS`: the root's held pins, which currency reports as held and upgrade never moves: one line
   each, `<item> <pin>: <reason>`, the item named as currency names it (a Go module by its path, the
@@ -85,8 +85,8 @@ set it. Its tasks:
   release would pack for this machine to nowhere, so a package the notices script can't give a
   notice for fails there, not at the tag.
 - The lints step, `scripts/check/lints.sh`: shellcheck over the shell scripts and the file tasks,
-  actionlint, the tag-routing test, then lint-context and lint-references, each run before the
-  step fails if any failed. A lint missing from PATH fails the step with
+  the tools' among them, actionlint, the tag-routing test, then lint-context and lint-references,
+  each run before the step fails if any failed. A lint missing from PATH fails the step with
   `FAIL: <lint> is not on PATH; run mise install`. actionlint shellchecks each workflow's `run:`
   blocks too, with the shellcheck pinned in mise.toml. The release workflow's tag routing is a
   script, so its test runs here, beside the workflow it routes.

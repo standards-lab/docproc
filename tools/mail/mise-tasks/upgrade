@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#MISE description="Bump every mise tool here and in generator/mise.toml, every crate, and every fixture generator package to its latest, but a held one, rewriting the mise files, global.json, Cargo.toml, tools/envelope/Cargo.toml, Cargo.lock, tools/envelope/Cargo.lock, Generator.csproj, and its lock file in locked form"
+set -euo pipefail
+../currency.sh mail upgrade
+
+sdk=$(sed -nE 's/^dotnet = "([^"]+)"$/\1/p' generator/mise.toml)
+sed -i -E "s/(\"version\": \")[^\"]+\"/\1$sdk\"/" generator/global.json
+
+held() {
+  grep -q "^$1 $2: " <<<"$HOLDS"
+}
+cd generator
+# shellcheck disable=SC2016 # $DOTNET_ROOT expands in the generator's mise environment, not this one
+mise exec -- bash -euo pipefail -c '
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet restore --force-evaluate >/dev/null
+dotnet list package --outdated --format json |
+  jq -r ".projects[] | .frameworks[]?.topLevelPackages[]? |
+    \"\(.id) \(.requestedVersion | ltrimstr(\"[\") | rtrimstr(\"]\")) \(.latestVersion)\""
+' | while read -r name pinned latest; do
+  [ -n "$name" ] || continue
+  held "$name" "$pinned" && continue
+  sed -i "s/Include=\"$name\" Version=\"\\[$pinned\\]\"/Include=\"$name\" Version=\"[$latest]\"/" Generator.csproj
+done
+# shellcheck disable=SC2016 # $DOTNET_ROOT expands in the generator's mise environment, not this one
+mise exec -- bash -euo pipefail -c '
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet restore --force-evaluate >/dev/null
+dotnet restore --locked-mode >/dev/null
+'

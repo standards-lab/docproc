@@ -1,0 +1,8 @@
+# docproc-mail's fixture generator's toolchain and its fixtures and tnef tasks.
+# See docs/tool-builds.md
+[tools]
+dotnet = "11.0.100"
+
+[env]
+DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+DOTNET_NOLOGO = "1"

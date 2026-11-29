@@ -1,7 +1,8 @@
 # The tools' builds
 
 Each system tool under `tools/` has its own mise.toml, which pins its toolchain alone and defines
-its tasks; each README's "Building and testing" states what the tasks do. docproc's root check,
+its one-line tasks; each multi-line task is a file task under the tool's own `mise-tasks/`. Each
+README's "Building and testing" states what the tasks do. docproc's root check,
 currency, and upgrade run each tool's tasks through the root's `TOOLS` list (`mise -C
 tools/<format> run check`), and `tools/pack.sh` runs `publish` to build the release binary it
 packs; the release workflow runs that on each runner, natively ([CI and releases](ci.md)). Each
@@ -151,8 +152,9 @@ only a newer release of a crate can clear. Run it, review the diff, and run each
   mise's `CARGO_HOME` ahead of a host cargo on PATH; mise's `RUSTUP_TOOLCHAIN` picks the
   toolchain. Each call is a new mise process, so after the upgrade has rewritten the mise files
   it runs the toolchain just pinned.
-- **The mise tools.** Every environment's mise file is loaded, so `mise.<env>.toml`'s tools, such
-  as docproc-mail's fixture generator's SDK, are read with `mise.toml`'s; the root's are its own.
+- **The mise tools.** The tool's mise.toml is read, and each of its subdirectories' mise.toml, so
+  docproc-mail's fixture generator's SDK, in `generator/mise.toml`, is read with the tool's; the
+  root's are its own.
   The upgrade rewrites each in place, its version alone, as `mise use` would write rust's table
   as a bare version. A backend-qualified name, such as `github:EmbarkStudios/cargo-about`, is a
   quoted key holding a `/`, so the name is matched with its quotes optional and its regex
@@ -205,17 +207,18 @@ only a newer release of a crate can clear. Run it, review the diff, and run each
 
 ### docproc-mail
 
-- The fixture generator's toolchain is in `mise.fixtures.toml`, loaded only with
-  `MISE_ENV=fixtures`, so neither the check nor CI installs .NET: `MISE_ENV=fixtures mise run
-  fixtures` regenerates `tests/fixtures/generated/` from its `.eml` and item sources. The check
-  never runs it; it reads the committed outputs. The fixtures task runs from `generator/`, so its
-  `global.json` pins the SDK, with the pinned SDK's directory first on PATH.
-- Currency reports the mise tools, `mise.fixtures.toml`'s among them; the fixture generator's
+- The fixture generator's toolchain and its `fixtures` and `tnef` tasks are in its own
+  `generator/mise.toml`. mise reads configuration only from the working directory and its
+  parents, so neither the check nor CI, run from the tool's directory, installs .NET: `mise -C
+  generator run fixtures` regenerates `tests/fixtures/generated/` from its `.eml` and item
+  sources. The check never runs it; it reads the committed outputs. The fixtures task runs from
+  `generator/`, so its `global.json` pins the SDK, with the pinned SDK's directory first on PATH.
+- Currency reports the mise tools, `generator/mise.toml`'s among them; the fixture generator's
   packages are this tool's own: its NuGet packages with a newer release, run from `generator/` so
   its `global.json` picks the SDK. A held one is reported, with the hold's reason, and leaves the
   exit status alone.
-- Upgrade moves every mise tool, here and in `mise.fixtures.toml`, and every crate, then the
-  fixture generator's: the SDK's pin in `global.json`, the one `mise.fixtures.toml` pins, and its
+- Upgrade moves every mise tool, here and in `generator/mise.toml`, and every crate, then the
+  fixture generator's: the SDK's pin in `global.json`, the one `generator/mise.toml` pins, and its
   packages, each but a held one, each pinned exactly in `Generator.csproj`: each with a newer
   release is pinned at it in place, then the lock file rewritten from the project and checked in
   locked mode, as the fixtures task restores it. Each runs in a new mise process, with the SDK just

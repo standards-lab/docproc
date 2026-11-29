@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Report every crate in Cargo.lock and tools/envelope/Cargo.lock behind its latest, within its requirement or beyond it, every crate with a RustSec advisory, every mise tool behind its latest, and every fixture generator package behind its latest, a held one as held; writes only generator/obj/ and cargo-deny's advisory database"
+set -euo pipefail
+stale=0
+../currency.sh mail report || stale=1
+
+# shellcheck disable=SC2016 # $DOTNET_ROOT expands in the generator's mise environment, not this one
+packages=$(cd generator && mise exec -- bash -c \
+  'export PATH="$DOTNET_ROOT:$PATH"; dotnet list package --outdated --format json' |
+  jq -r '.projects[] | .frameworks[]?.topLevelPackages[]? |
+    "\(.id) \(.requestedVersion | ltrimstr("[") | rtrimstr("]")) \(.latestVersion)"')
+while read -r name pinned latest; do
+  [ -n "$name" ] || continue
+  reason=$(grep -m1 "^$name $pinned: " <<<"$HOLDS" | cut -d: -f2- | sed 's/^ //' || true)
+  if [ -n "$reason" ]; then
+    echo "tools/mail: generator/Generator.csproj: $name $pinned -> $latest held: $reason"
+  else
+    echo "tools/mail: generator/Generator.csproj: $name $pinned -> $latest"
+    stale=1
+  fi
+done <<<"$packages"
+
+exit "$stale"

@@ -15,7 +15,7 @@ run_lint() {
     fail=1
   fi
 }
-mapfile -t scripts < <(git ls-files '*.sh' mise-tasks .agent/mise-tasks)
+mapfile -t scripts < <(git ls-files '*.sh' mise-tasks .agent/mise-tasks 'tools/*/mise-tasks/*')
 run_lint shellcheck "${scripts[@]}"
 run_lint actionlint
 scripts/release-tag-test.sh || fail=1
