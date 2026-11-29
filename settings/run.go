@@ -31,10 +31,10 @@ type Run struct {
 	OutputWrites int
 }
 
-// Assemble validates s, as Validate does, and returns its Run, each optional key left unset at
-// its default: SofficeMemory at ToolMemory, PDFDPI at document.DefaultDPI, AudioLimit at
-// audio.DefaultWindowLimit, and Concurrency and OutputWrites at 1. Settings Validate refuses are refused with its error, which
-// wraps ErrRequest.
+// Assemble validates s, as Validate does, and returns its Run, each optional key left unset at its
+// default: SofficeMemory at ToolMemory, PDFDPI at document.DefaultDPI, AudioLimit at
+// audio.DefaultWindowLimit, and Concurrency and OutputWrites at 1. Settings Validate refuses are
+// refused with its error, which wraps ErrRequest.
 func (s Settings) Assemble() (Run, error) {
 	if err := s.Validate(); err != nil {
 		return Run{}, err

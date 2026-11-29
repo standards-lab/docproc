@@ -87,11 +87,11 @@ type Converter struct {
 // NewConverter builds a Converter over cfg's Tools. A nil Magick, LibreOffice, or RsvgConvert is
 // the caller's mistake, and panics naming the field; a negative limit is an error matching
 // ErrRequest. It refuses a Magick older than MagickMinimum, a LibreOffice older than
-// LibreOfficeMinimum, and an RsvgConvert older than RsvgConvertMinimum, whatever minimum the
-// Tool's own Spec declared, with a *tool.VersionError wrapping
-// tool.ErrTooOld. It runs magick's format listing, magick -list format, once, under ctx, with
-// cfg's limits, and keeps which of HEIC, WebP, and AVIF it reads: a kind it doesn't read is
-// refused with ErrNoReader. A listing that fails is an error, and no Converter is built.
+// LibreOfficeMinimum, and an RsvgConvert older than RsvgConvertMinimum, whatever minimum the Tool's
+// own Spec declared, with a *tool.VersionError wrapping tool.ErrTooOld. It runs magick's format
+// listing, magick -list format, once, under ctx, with cfg's limits, and keeps which of HEIC, WebP,
+// and AVIF it reads: a kind it doesn't read is refused with ErrNoReader. A listing that fails is an
+// error, and no Converter is built.
 func NewConverter(ctx context.Context, cfg Config) (*Converter, error) {
 	if cfg.Magick == nil {
 		panic("picture: Config.Magick is nil")
@@ -179,8 +179,9 @@ func checkStem(stem string) error {
 // req.MetafileScale through soffice and trimmed to its picture through magick; an SVG rendered at
 // req.Density through rsvg-convert onto white; a HEIC's primary image, or a WebP's or AVIF's first
 // frame, through magick, turned upright by its stored orientation. It returns the PNGs' absolute
-// paths in req.Dir, in page order, replacing an earlier conversion's of the same names. Every PNG is written without the time of the run, as every conversion is, so a
-// picture converted twice is the same bytes.
+// paths in req.Dir, in page order, replacing an earlier conversion's of the same names. Every PNG
+// is written without the time of the run, as every conversion is, so a picture converted twice is
+// the same bytes.
 //
 // A kind the package doesn't convert, a stem that isn't one, an empty req.Dir, a MetafileScale
 // below zero or above MaxMetafileScale, and a negative Density are each an error matching
@@ -272,25 +273,25 @@ type Picture struct {
 // directory. A TIFF's first image is converted through magick, read as TIFF whatever its content,
 // one run each. An SVG is rendered through rsvg-convert, librsvg's own command, at b.Density onto
 // white, one run each, working in the picture-* directory, so whatever it writes under its HOME,
-// such as fontconfig's cache, is removed with it; librsvg runs no script and fetches nothing over
-// a network, and reads no file the SVG names outside its directory, which holds the copy alone. A
+// such as fontconfig's cache, is removed with it; librsvg runs no script and fetches nothing over a
+// network, and reads no file the SVG names outside its directory, which holds the copy alone. A
 // HEIC's primary image, or a WebP's or AVIF's first frame, is converted through magick, read
 // through the coder its kind names whatever its content and turned upright by its stored
-// orientation, one run each. Every EMF and WMF is rendered in one RunLibreOffice run, whose profile gives
-// LibreOffice a British English locale, so Draw places each on an A4 page at b.MetafileScale times
-// 96 dpi, and each page is trimmed to its picture through magick, one run each. Each writes PNG, so
-// nothing is encoded lossily, and without the time of the run, so a picture converted twice is the
-// same bytes both times. Each PNG is written beside its copy and then moved to its Picture's PNG,
-// so no PNG is written in part. The picture-* directory is removed when ConvertBatch returns,
+// orientation, one run each. Every EMF and WMF is rendered in one RunLibreOffice run, whose profile
+// gives LibreOffice a British English locale, so Draw places each on an A4 page at b.MetafileScale
+// times 96 dpi, and each page is trimmed to its picture through magick, one run each. Each writes
+// PNG, so nothing is encoded lossily, and without the time of the run, so a picture converted twice
+// is the same bytes both times. Each PNG is written beside its copy and then moved to its Picture's
+// PNG, so no PNG is written in part. The picture-* directory is removed when ConvertBatch returns,
 // however it ends.
 //
 // Every magick run carries the Converter's limits; an rsvg-convert run takes none. A picture of no
 // converted kind, a PNG stem that isn't a plain name, two pictures that share a PNG stem, an empty
 // b.Dir, a MetafileScale CheckMetafileScale refuses, and a negative Density are each an error
 // matching ErrRequest before anything runs, and a HEIC, WebP, or AVIF whose reader magick lacks one
-// matching ErrNoReader. A conversion that fails, or writes no PNG, is an error naming the picture by
-// its copy's name, with the converter's message, and the PNGs the batch wrote are removed. When ctx
-// ends a run, the error matches ctx's, as every Tool run's does.
+// matching ErrNoReader. A conversion that fails, or writes no PNG, is an error naming the picture
+// by its copy's name, with the converter's message, and the PNGs the batch wrote are removed. When
+// ctx ends a run, the error matches ctx's, as every Tool run's does.
 func (c *Converter) ConvertBatch(ctx context.Context, b Batch) error {
 	scale, err := CheckMetafileScale(b.MetafileScale)
 	if err != nil {
