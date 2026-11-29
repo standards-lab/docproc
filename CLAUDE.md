@@ -27,7 +27,13 @@ The extraction library adjacent to Go Elemental, with the system tools it runs n
   `tools/onenote`.
 - [`tools/envelope/src/lib.rs`](tools/envelope/src/lib.rs): docproc-envelope, the Rust tools'
   shared envelope crate, tested by each Rust tool's check.
-- `mise run check`: the check.
+- `mise run check`: the check. `.claude/settings.json` sets `MISE_ENV=agent`, the agent profile,
+  which adds the agent's tasks under `.agent/mise-tasks/`: the check's steps alone (`check:go`,
+  `check:sqlint`, `check:tools`, `check:lints`) and the Go step's gates (`test`, `vet`, `lint`);
+  [`docs/development.md`](docs/development.md) states every task, a person's and an agent's.
+- Tests: each package's in its `test/` directory, with the one `export_test.go` and the
+  built-binary `cmd/docproc/integration` package as the exceptions;
+  [`docs/development.md`](docs/development.md#where-the-tests-sit) states where each sits.
 - `mise run integration`: the providers' live tiers, `integration:postgres` and
   `integration:storage`, each against its own compose service; `mise run test:integration`, the
   pre-tag run, the tools tier and cmd/docproc's built-binary tier over this checkout's tool

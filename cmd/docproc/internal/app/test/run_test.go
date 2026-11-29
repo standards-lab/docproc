@@ -872,7 +872,7 @@ func requiredLibrary(t *testing.T) string {
 	if os.Getenv("GOWORK") != "off" {
 		return "(devel)"
 	}
-	mod, err := os.ReadFile(filepath.Join("..", "..", "go.mod"))
+	mod, err := os.ReadFile(filepath.Join("..", "..", "..", "go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}

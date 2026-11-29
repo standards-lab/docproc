@@ -10,8 +10,9 @@ through mise-action or a task's auto-install.
 ## CI
 
 CI runs on every pull request into main, every push to main, and on demand. A newer run on the
-same ref cancels the one it supersedes. Its jobs run the check's step scripts under
-`scripts/check/` directly, never the agent's tasks.
+same ref cancels the one it supersedes. The go and lints jobs run the check's step scripts under
+`scripts/check/` directly, and the tool and integration jobs a person's tasks; no job runs under
+`MISE_ENV=agent` or an agent's task.
 
 - **changes** decides which of the tool, go, and integration jobs run, through one paths filter
   each.

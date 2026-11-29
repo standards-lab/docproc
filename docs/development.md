@@ -41,6 +41,31 @@ A Go module's release is a `vX.Y.Z` tag (`<module>/vX.Y.Z` for a nested module),
 workflows are described in [CI and releases](ci.md), and each system tool's build configuration
 in [the tools' builds](tool-builds.md).
 
+## Where the tests sit
+
+Each package's tests are in its `test/` directory, as the external test package `<pkg>_test`,
+which drives only the package's exported API, with their fixtures in `test/testdata/`; the
+integration-tagged suites and each package's TestMain sit there too. A test that reads another
+package's fixtures names them through `tooltest.Testdata`, never by a relative path. Test helpers
+more than one test package uses are packages of their own: `internal/tooltest`,
+`internal/goldentest`, `internal/mediatest`, `dispatch/dispatchtest`,
+`stages/internal/stagestest`, and `cmd/docproc/internal/apptest`. The stage adapters are
+module-internal, in `stages/internal/adapter`, and their tests drive its exported API from
+`stages/internal/adapter/test/`.
+
+Two packages keep test files beside their source:
+
+- `cmd/docproc/internal/run`: `export_test.go`, the repository's one white-box file, exports
+  `SetBirth`, the hook for the birth-time probe, which a test can't reach deterministically
+  through the API, and `file_test.go`, the one test that uses it, stays beside it, since only a
+  test file in the package's directory sees the hook.
+- `cmd/docproc/integration`: the command's built-binary integration tier, a package at the
+  module's root, its harness untagged and its suite under the `integration` tag.
+
+An agent's scratch tests go in the git-ignored `.agent/state/`, never in `test/`. The rules are
+`architecture/standards/go-elemental/principles/tests-and-docs.md`'s, "The unit tier" and
+"Integration and acceptance suites".
+
 ## The root mise.toml
 
 [`mise.toml`](../mise.toml) pins the integration tier's 7-Zip, `7zz`, so currency and upgrade keep
@@ -68,8 +93,9 @@ Its environment:
 
 Its one-line tasks stay in it; each multi-line task is a file task under
 [`mise-tasks/`](../mise-tasks). The agent's tasks are file tasks under `.agent/mise-tasks/`, which
-only `MISE_ENV=agent` loads, through [`mise.agent.toml`](../mise.agent.toml); the Claude settings
-set it. Its tasks:
+only `MISE_ENV=agent` loads, through [`mise.agent.toml`](../mise.agent.toml), the agent profile
+and the repository's only one; `.claude/settings.json` sets it, so an agent has a person's tasks
+and its own, and a person, with no profile set, only theirs. Its tasks:
 
 - `check` is the one check: read-only and deterministic. It runs the step scripts under
   [`scripts/check/`](../scripts/check) in turn: the Go step, the sqlint step, the tools step, then
@@ -168,7 +194,8 @@ hold the module to its own requirements.
   depguard, which holds the module to its allowed imports, nolintlint, which requires each
   suppression to name its linter and give a reason, and testpackage, which keeps tests black-box.
   testpackage's skip regexp is narrowed to `export_test.go`: tests live in `<pkg>_test` and drive
-  the exported API, and the one white-box file allowed is `export_test.go`. Its `allow-packages`
+  the exported API, and the one white-box file allowed is `export_test.go`
+  ([above](#where-the-tests-sit)). Its `allow-packages`
   is narrowed from its default, `main`, so a command's tests are black-box too, in `main_test`. It
   names only the empty package name, which no package has: an empty list leaves the default,
   `main`, in force.

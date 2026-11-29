@@ -86,7 +86,7 @@ Tasks run from the repository root, `mise run <task>`:
   connections, and the retention, each test on a database of its own made through
   `sqlate/postgres/pgtest`, and stops the service whether the suite passes or fails, printing its
   log on a failure. `integration` runs it before the storage module's, and `test:integration`
-  after the base module's integration tier.
+  after the base module's and cmd/docproc's integration tiers.
 
 PostgreSQL listens on port 5436; `DOCPROC_POSTGRES_PORT` moves it, and `DOCPROC_DSN` in the root
 `mise.toml`, the admin DSN the tier reads, follows. A host's own tests make a migrated database
