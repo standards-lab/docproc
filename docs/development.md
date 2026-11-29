@@ -62,8 +62,8 @@ Two packages keep test files beside their source:
 - `cmd/docproc/integration`: the command's built-binary integration tier, a package at the
   module's root, its harness untagged and its suite under the `integration` tag.
 
-An agent's scratch tests go in the agent area, `.agent/`, never in `test/`. The rules are
-`architecture/standards/go-elemental/principles/tests-and-docs.md`'s, "The unit tier" and
+An agent's scratch tests go in the agent area, `.agent/`, never in `test/`. The rules are in
+`architecture/standards/go-elemental/principles/tests-and-docs.md`, "The unit tier" and
 "Integration and acceptance suites".
 
 ## The root mise.toml
@@ -91,11 +91,11 @@ Its environment:
 - `DOCPROC_DSN`, `DOCPROC_S3_ENDPOINT`, `DOCPROC_S3_ACCESS_KEY`, and `DOCPROC_S3_SECRET_KEY`: the
   live tiers' servers, below.
 
-Its one-line tasks stay in it; each multi-line task is a file task under
+Its one-line tasks are inline in it; each multi-line task is a file task under
 [`mise-tasks/`](../mise-tasks). The agent's tasks are file tasks under `.agent/mise-tasks/`, which
-only `MISE_ENV=agent` loads, through [`mise.agent.toml`](../mise.agent.toml), the agent profile
-and the repository's only one; `.claude/settings.json` sets it, so an agent has a person's tasks
-and its own, and a person, with no profile set, only theirs. Its tasks:
+only `MISE_ENV=agent` loads, through [`mise.agent.toml`](../mise.agent.toml), the agent profile and
+the repository's only mise profile. `.claude/settings.json` sets `MISE_ENV=agent`, so an agent has
+a person's tasks and its own, and a person, with no profile set, has only theirs. Its tasks:
 
 - `check` is the one check: read-only and deterministic. It runs the step scripts under
   [`scripts/check/`](../scripts/check) in turn: the Go step, the sqlint step, the tools step, then
@@ -110,14 +110,15 @@ and its own, and a person, with no profile set, only theirs. Its tasks:
 - The tools step, `scripts/check/tools.sh`, runs each tool's check, then writes the notices a
   release would pack for this machine to nowhere, so a package the notices script can't give a
   notice for fails there, not at the tag.
-- The lints step, `scripts/check/lints.sh`: shellcheck over the shell scripts and the file tasks,
-  the tools' among them, actionlint, the tag-routing test, then lint-context and lint-references,
-  each run before the step fails if any failed. A lint missing from PATH fails the step with
-  `FAIL: <lint> is not on PATH; run mise install`. actionlint shellchecks each workflow's `run:`
-  blocks too, with the shellcheck pinned in mise.toml. The release workflow's tag routing is a
-  script, so its test runs here, beside the workflow it routes.
-- The agent's tasks run the steps one at a time: `check:go`, `check:sqlint`, `check:tools`, and
-  `check:lints`, and the Go step's gates `test`, `vet`, and `lint` alone.
+- The lints step, `scripts/check/lints.sh`, runs shellcheck over the shell scripts and the file
+  tasks, the tools' among them, actionlint, the tag-routing test, then lint-context and
+  lint-references, running each before the step fails if any failed. A lint missing from PATH
+  fails the step with `FAIL: <lint> is not on PATH; run mise install`. actionlint shellchecks each
+  workflow's `run:` blocks too, with the shellcheck pinned in mise.toml. The release workflow's tag
+  routing is a script, so its test runs here, beside the workflow it routes.
+- The agent's tasks each run one part of the check: `check:go`, `check:sqlint`, `check:tools`, and
+  `check:lints` one step each, and `test`, `vet`, and `lint` one gate of the Go step each, in
+  every module.
 - `test:integration`: each docproc tool is built from this checkout through its own publish task,
   and the three binaries alone are linked into a directory put ahead of everything else on PATH.
   Packages run in parallel, as the unit tier's do: each container test watches only the containers
@@ -195,10 +196,9 @@ hold the module to its own requirements.
   suppression to name its linter and give a reason, and testpackage, which keeps tests black-box.
   testpackage's skip regexp is narrowed to `export_test.go`: tests live in `<pkg>_test` and drive
   the exported API, and the one white-box file allowed is `export_test.go`
-  ([above](#where-the-tests-sit)). Its `allow-packages`
-  is narrowed from its default, `main`, so a command's tests are black-box too, in `main_test`. It
-  names only the empty package name, which no package has: an empty list leaves the default,
-  `main`, in force.
+  ([above](#where-the-tests-sit)). Its `allow-packages` is narrowed from its default, `main`, so a
+  command's tests are black-box too, in `main_test`. It names only the empty package name, which
+  no package has: an empty list leaves the default, `main`, in force.
 - depguard's allow entries match by prefix unless they end in `$`, so each module's entries are
   anchored: the module as itself or a package under it (not a sibling like `docproc-extra`). The
   longest match wins, so the deny entries keep the other modules out despite docproc's prefix,

@@ -26,9 +26,12 @@ tool under `tools/` keeps its own.
   `tools.sh`, `lints.sh`), which `mise run check` runs in turn; CI's go and lints jobs run the
   scripts themselves.
 - Agent tasks live in the agent area, `.agent/mise-tasks/`, which only the `agent` profile
-  (`mise.agent.toml`, under `MISE_ENV=agent`) loads: one task per check step, plus `test`, `vet`,
-  and `lint`, which replace the inline `check:go` and `lint` tasks. A person's tasks are `check`,
-  `currency`, `upgrade`, `build`, `fmt`, `tidy`, and the integration tasks.
+  (`mise.agent.toml`, under `MISE_ENV=agent`) loads: `check:go`, `check:sqlint`, `check:tools`,
+  and `check:lints`, one per check step, and `test`, `vet`, and `lint`, one per gate of the Go
+  step. The inline `check:go` and `lint` tasks a person saw are agent tasks now: `check:go` runs
+  the Go step alone, its sqlint run is `check:sqlint`, the old `lint`'s lints are `check:lints`,
+  and `lint` runs golangci-lint. A person's tasks are `check`, `currency`, `upgrade`, `build`,
+  `fmt`, `tidy`, and the integration tasks.
 - `build` builds the docproc command into the git-ignored `bin/`; `fmt` formats every Go source
   file, and `tidy` runs `go mod tidy` in every Go module.
 - The repository's multi-line tasks are file tasks in `mise-tasks/`, under the same names.

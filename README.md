@@ -27,7 +27,7 @@ the reference for its exported names, and its doc comment lists them.
 - [The command](docs/command.md): `cmd/docproc`'s commands, exit statuses, and configuration.
 - [Limits](docs/limits.md): what docproc doesn't read, and the limits each stage inherits from its
   tool.
-- [Development](docs/development.md): the toolchain, the tasks, a person's and an agent's, where the
+- [Development](docs/development.md): the toolchain, a person's and an agent's tasks, where the
   tests sit, the compose harness, and releases.
 
 ## Providers

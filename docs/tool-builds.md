@@ -2,8 +2,8 @@
 
 Each system tool under `tools/` has its own mise.toml, which pins its toolchain alone and defines
 its one-line tasks; each multi-line task is a file task under the tool's own `mise-tasks/`. Each
-README's "Building and testing" states what the tasks do. docproc's root check,
-currency, and upgrade run each tool's tasks through the root's `TOOLS` list (`mise -C
+README's "Building and testing" states what the tasks do. docproc's root check, currency, and
+upgrade run each tool's tasks through the root's `TOOLS` list (`mise -C
 tools/<format> run check`), and `tools/pack.sh` runs `publish` to build the release binary it
 packs; the release workflow runs that on each runner, natively ([CI and releases](ci.md)). Each
 task runs in the tool's directory. This page holds the reasoning behind the tools' configuration.
@@ -152,13 +152,12 @@ only a newer release of a crate can clear. Run it, review the diff, and run each
   mise's `CARGO_HOME` ahead of a host cargo on PATH; mise's `RUSTUP_TOOLCHAIN` picks the
   toolchain. Each call is a new mise process, so after the upgrade has rewritten the mise files
   it runs the toolchain just pinned.
-- **The mise tools.** The tool's mise.toml is read, and each of its subdirectories' mise.toml, so
-  docproc-mail's fixture generator's SDK, in `generator/mise.toml`, is read with the tool's; the
-  root's are its own.
-  The upgrade rewrites each in place, its version alone, as `mise use` would write rust's table
-  as a bare version. A backend-qualified name, such as `github:EmbarkStudios/cargo-about`, is a
-  quoted key holding a `/`, so the name is matched with its quotes optional and its regex
-  characters escaped, under a `|` delimiter.
+- **The mise tools.** The script reads the tool's mise.toml and the mise.toml of each directory
+  directly under it, so docproc-mail's fixture generator's SDK, in `generator/mise.toml`, is read
+  with the tool's; the root's are its own. The upgrade rewrites each in place, its version alone,
+  as `mise use` would write rust's table as a bare version. A backend-qualified name, such as
+  `github:EmbarkStudios/cargo-about`, is a quoted key holding a `/`, so the name is matched with
+  its quotes optional and its regex characters escaped, under a `|` delimiter.
 - **The crates.** Direct and indirect: updates within each requirement (cargo's `Updating`) and
   newer releases beyond it (`Unchanged ... (available: ...)`), read from a `--dry-run` that leaves
   Cargo.lock as it is. Each scan is captured before it is read, and each capture ends in
