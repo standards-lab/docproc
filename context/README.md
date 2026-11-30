@@ -17,7 +17,7 @@ pages it lists state docproc's boundaries with the system tools and its callers 
 schemas. [`docs/design-review.md`](../docs/design-review.md) holds the design review of the five
 promoted artifacts, and [`docs/acceptance.md`](../docs/acceptance.md) the acceptance and final
 tasks' measurements of what v1.ai.processing delivers.
-[`bunrei.md`](bunrei.md) holds Bunrei's planned boundary over docproc and docinfer.
+[`bunrei.md`](bunrei.md) holds Bunrei's boundary over docproc and docinfer.
 
 ## Capability map
 
@@ -39,8 +39,10 @@ tasks' measurements of what v1.ai.processing delivers.
 - **Run directory** (built): [rundir/doc.go](../rundir/doc.go),
   [rundir/schema/doc.go](../rundir/schema/doc.go).
 - **Command** (built): [cmd/docproc/main.go](../cmd/docproc/main.go).
+- **Command on v0.12.0** (planned): [command-upgrade.md](command-upgrade.md), the bounds tests
+  and rsvg-convert.
 - **Format coverage** (built): [docs/limits.md](../docs/limits.md), what each stage leaves unread.
 - **Format coverage's open items** (planned): [tool-gaps.md](tool-gaps.md), docproc-ooxml's
   equations and SmartArt among them.
-- **Bunrei** (planned): [bunrei.md](bunrei.md).
+- **Bunrei** (built): [bunrei.md](bunrei.md).
 - **Releases** (built): [.github/workflows/release.yml](../.github/workflows/release.yml).
