@@ -39,8 +39,6 @@ tasks' measurements of what v1.ai.processing delivers.
 - **Run directory** (built): [rundir/doc.go](../rundir/doc.go),
   [rundir/schema/doc.go](../rundir/schema/doc.go).
 - **Command** (built): [cmd/docproc/main.go](../cmd/docproc/main.go).
-- **Command on v0.12.0** (planned): [command-upgrade.md](command-upgrade.md), the bounds tests
-  and rsvg-convert.
 - **Format coverage** (built): [docs/limits.md](../docs/limits.md), what each stage leaves unread.
 - **Format coverage's open items** (planned): [tool-gaps.md](tool-gaps.md), docproc-ooxml's
   equations and SmartArt among them.
