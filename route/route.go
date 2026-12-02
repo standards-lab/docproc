@@ -90,15 +90,29 @@ const headerLineMax = 64 * 1024
 
 var messageTypes = map[string]bool{"message/rfc822": true, "message/global": true}
 
-var ooxmlExtensions = map[string]bool{
-	".docx": true, ".docm": true, ".dotx": true, ".dotm": true,
-	".xlsx": true, ".xlsm": true, ".xltx": true, ".xltm": true, ".xlsb": true,
-	".pptx": true, ".pptm": true, ".potx": true, ".potm": true, ".ppsx": true,
+var ooxmlTypes = map[string]string{
+	".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	".docm": "application/vnd.ms-word.document.macroEnabled.12",
+	".dotx": "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+	".dotm": "application/vnd.ms-word.template.macroEnabled.12",
+	".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	".xlsm": "application/vnd.ms-excel.sheet.macroEnabled.12",
+	".xltx": "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+	".xltm": "application/vnd.ms-excel.template.macroEnabled.12",
+	".xlsb": "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+	".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+	".pptm": "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+	".potx": "application/vnd.openxmlformats-officedocument.presentationml.template",
+	".potm": "application/vnd.ms-powerpoint.template.macroEnabled.12",
+	".ppsx": "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
 }
 
 // OOXMLExtension reports whether ext, as [Ext] returns it, is an OOXML package's: one an
 // encrypted package keeps on its OLE2 compound file.
-func OOXMLExtension(ext string) bool { return ooxmlExtensions[ext] }
+func OOXMLExtension(ext string) bool {
+	_, ok := ooxmlTypes[ext]
+	return ok
+}
 
 // Ext returns name's extension, its dot included, lowercased, after trailing dots and spaces are
 // trimmed, as Windows trims them: "Report.PDF. " gives ".pdf". name may be a path, by either
@@ -229,7 +243,7 @@ func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, s
 	kind := Identify(head)
 	switch kind {
 	case OLE2:
-		if ooxmlExtensions[ext] {
+		if OOXMLExtension(ext) {
 			encrypted, err := EncryptedPackage(r, size)
 			if err != nil {
 				return "", "", err
@@ -345,7 +359,7 @@ func byKind(kind Kind, ext string, head []byte) (Route, string) {
 		switch {
 		case ext == ".xlsb":
 			return Office, "ZIP signature, .xlsb extension, an Excel binary workbook"
-		case ooxmlExtensions[ext]:
+		case OOXMLExtension(ext):
 			return Office, "ZIP signature, " + ext + " extension"
 		}
 		return Archive, "ZIP signature without an OOXML extension, " + contentTypesName + ", or ODF mimetype"

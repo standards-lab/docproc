@@ -89,6 +89,11 @@
 //     [VisionConverted], [Nested], [OneNote], [Archive], [Audio], [Video], [Text], or
 //     [Unrouted].
 //   - [File] routes the file at a path, and says why; [At] routes content already open.
+//   - [MediaType] gives the media type of content as At routes it, on At's inputs: a [Kind]'s
+//     type by its signature; within a ZIP, an ODF package, or an OLE2 compound file, the name's
+//     extension first, for an OOXML, OpenDocument, or legacy office type, .msg's, or .zip's; and,
+//     for content of no signature, text/plain, message/rfc822, or application/octet-stream by
+//     its route.
 //   - [Ext] reads a name's extension; [OOXMLExtension] reports whether it is an OOXML
 //     package's, the one table of them; [LegacyTarget] gives the OOXML format a legacy
 //     extension converts to, the one table of those; [EncryptedPackage] reports whether an OLE2
