@@ -335,12 +335,10 @@ func textual(head []byte, cut bool) bool {
 		}
 	}
 	if whole, ok := utf8Whole(head, cut); ok {
-		for len(whole) > 0 {
-			r, n := utf8.DecodeRune(whole)
+		for _, r := range string(whole) {
 			if r >= 0x80 && r <= 0x9f {
 				return false
 			}
-			whole = whole[n:]
 		}
 		return true
 	}
