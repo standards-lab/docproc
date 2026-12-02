@@ -19,6 +19,8 @@ output contract: a change to them is a change here. This changelog covers docpro
 - The crate graph locks byteorder 1.5.1 and sha2 0.11.3, patch releases, in place of 1.5.0 and
   0.11.2, the latter yanked; the envelope crate's lock takes sha2 0.11.3 too. The output is
   unchanged.
+- The crate graph locks pin-project-lite 0.2.19, a patch release, in place of 0.2.18. The output is
+  unchanged.
 
 ## [v0.2.0] - 2026-11-25
 

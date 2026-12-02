@@ -425,10 +425,10 @@ func isRIFF(head []byte) Kind {
 }
 
 func isISOBMFF(head []byte) Kind {
-	if len(head) < 12 || string(head[4:8]) != "ftyp" {
+	major, ok := majorBrand(head)
+	if !ok {
 		return Unknown
 	}
-	major := brand(head[8:12])
 	boxLen := min(int(binary.BigEndian.Uint32(head)), len(head))
 	var compatible []string
 	for i := 16; i+4 <= boxLen; i += 4 {
@@ -450,6 +450,13 @@ func isISOBMFF(head []byte) Kind {
 		return M4A
 	}
 	return MP4
+}
+
+func majorBrand(head []byte) (string, bool) {
+	if len(head) < 12 || string(head[4:8]) != "ftyp" {
+		return "", false
+	}
+	return brand(head[8:12]), true
 }
 
 func brand(b []byte) string {

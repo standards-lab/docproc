@@ -9,6 +9,35 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.14.0] - 2026-12-02
+
+This release narrows what `route.At` reads as text: a head that holds a control byte, or whose
+bytes are neither UTF-8 nor windows-1252, is no longer text. `route.MediaType` now types text of no
+signature by its name's extension, and a HEIC by its major brand.
+
+### Changed
+
+- **Breaking:** content of no routed signature, or content that fails a claim's own check, is text
+  only when its first `route.HeadLen` bytes pass two tests. They hold no control byte, meaning no
+  C0 control other than tab, line feed, form feed, or carriage return, and no DEL. They are also
+  either valid UTF-8 or windows-1252 without its five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and
+  0x9D; a UTF-8 rune cut off at the head's end is allowed when the content runs past the head.
+  Before, any head without a NUL byte was text. Content with a control byte but no NUL byte, such
+  as a log holding terminal escapes, and content that is neither UTF-8 nor windows-1252 now routes
+  `route.Unrouted`, and `route.MediaType` types it application/octet-stream, not text/plain.
+  Content stored as an audio or video type routes by that type when its head fails the same tests.
+  A byte order mark still makes content text before the tests run.
+- `route.MediaType` types content of no signature that routes `route.Text` by its name's extension,
+  as `route.Ext` reads it, from a table in the `route` package: text/markdown for .md or .markdown,
+  text/csv for .csv, text/tab-separated-values for .tsv, text/html for .html or .htm,
+  application/xml for .xml, application/json for .json, application/yaml for .yaml or .yml, text/css
+  for .css, text/javascript for .js or .mjs, text/calendar for .ics, and text/vcard for .vcf; any
+  other extension stays text/plain, as does text marked by a byte order mark or a script's "#!"
+  line. Content that isn't text stays application/octet-stream whatever its name.
+- `route.MediaType` types a `route.HEIC` by its ftyp box's major brand: image/heic for heic, heix,
+  heim, or heis; image/heic-sequence for hevc or hevx; image/heif for heif, mif1, or miaf; and
+  image/heif-sequence for msf1. Before, every HEIC was image/heic. Its route is unchanged.
+
 ## [v0.13.0] - 2026-12-02
 
 This release adds `route.MediaType`, the media type of content as `route.At` routes it, on `At`'s
@@ -745,7 +774,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.14.0...HEAD
+[v0.14.0]: https://github.com/standards-lab/docproc/compare/v0.13.0...v0.14.0
 [v0.13.0]: https://github.com/standards-lab/docproc/compare/v0.12.0...v0.13.0
 [v0.12.0]: https://github.com/standards-lab/docproc/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/standards-lab/docproc/compare/v0.10.0...v0.11.0

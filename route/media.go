@@ -18,7 +18,6 @@ var kindTypes = map[Kind]string{
 	EMF:         "image/emf",
 	WMF:         "image/wmf",
 	SVG:         "image/svg+xml",
-	HEIC:        "image/heic",
 	WebP:        "image/webp",
 	AVIF:        "image/avif",
 	ZIP:         zipType,
@@ -59,6 +58,31 @@ var kindTypes = map[Kind]string{
 	UTF32BOM:    textPlain,
 }
 
+var heifTypes = map[string]string{
+	"heic": "image/heic", "heix": "image/heic", "heim": "image/heic", "heis": "image/heic",
+	"hevc": "image/heic-sequence", "hevx": "image/heic-sequence",
+	"heif": "image/heif", "mif1": "image/heif", "miaf": "image/heif",
+	"msf1": "image/heif-sequence",
+}
+
+var textTypes = map[string]string{
+	".md":       "text/markdown",
+	".markdown": "text/markdown",
+	".csv":      "text/csv",
+	".tsv":      "text/tab-separated-values",
+	".html":     "text/html",
+	".htm":      "text/html",
+	".xml":      "application/xml",
+	".json":     "application/json",
+	".yaml":     "application/yaml",
+	".yml":      "application/yaml",
+	".css":      "text/css",
+	".js":       "text/javascript",
+	".mjs":      "text/javascript",
+	".ics":      "text/calendar",
+	".vcf":      "text/vcard",
+}
+
 var zipTypes = map[string]string{
 	".zip": zipType,
 	".odt": "application/vnd.oasis.opendocument.text",
@@ -85,14 +109,25 @@ const outlookType = "application/vnd.ms-outlook"
 // application/vnd.ms-powerpoint, or application/vnd.ms-outlook for .msg. Otherwise the [Kind]
 // head's signature names decides, such as application/pdf for a [PDF], application/zip for a ZIP
 // or an ODF package, application/x-ole-storage for an OLE2 compound file, application/mbox for an
-// mbox, and text/plain for a script or a byte order mark. Content of no signature takes the route
-// At gives it, with name and mimeType: text/plain for [Text], message/rfc822 for [Nested], and
-// application/octet-stream otherwise. It returns an error only for r's own.
+// mbox, and text/plain for a script or a byte order mark. A [HEIC] takes its type from its ftyp
+// box's major brand: image/heic for heic, heix, heim, or heis; image/heic-sequence for hevc or
+// hevx; image/heif for heif, mif1, or miaf; and image/heif-sequence for msf1. Content of no
+// signature takes the route At gives it, with name and mimeType: message/rfc822 for [Nested];
+// application/octet-stream for any route but [Text], whatever its name; and, for Text, a type by
+// the name's extension, text/markdown for .md or .markdown, text/csv for .csv,
+// text/tab-separated-values for .tsv, text/html for .html or .htm, application/xml for .xml,
+// application/json for .json, application/yaml for .yaml or .yml, text/css for .css,
+// text/javascript for .js or .mjs, text/calendar for .ics, and text/vcard for .vcf, or text/plain
+// for any other. It returns an error only for r's own.
 func MediaType(r io.ReaderAt, size int64, head []byte, name, mimeType string) (string, error) {
 	head = head[:min(len(head), HeadLen)]
 	kind := Identify(head)
 	if t := containerType(kind, Ext(name)); t != "" {
 		return t, nil
+	}
+	if kind == HEIC {
+		major, _ := majorBrand(head)
+		return heifTypes[major], nil
 	}
 	if t, ok := kindTypes[kind]; ok {
 		return t, nil
@@ -103,6 +138,9 @@ func MediaType(r io.ReaderAt, size int64, head []byte, name, mimeType string) (s
 	}
 	switch routed {
 	case Text:
+		if t, ok := textTypes[Ext(name)]; ok {
+			return t, nil
+		}
 		return textPlain, nil
 	case Nested:
 		return "message/rfc822", nil

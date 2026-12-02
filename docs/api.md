@@ -96,6 +96,8 @@ func Identify(head []byte) Kind                                // at most HeadLe
 func File(path, name, mimeType string) (Route, string, error) // the route, and why
 func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, string, error)
 func MediaType(r io.ReaderAt, size int64, head []byte, name, mimeType string) (string, error)
+    // a Kind's type, a HEIC's by its major brand; text of no signature by Ext from route's
+    // table, else text/plain; content that isn't text application/octet-stream
 func Ext(name string) string                                   // trimmed and lowercased
 func EncryptedPackage(r io.ReaderAt, size int64) (bool, error) // an OLE2 EncryptedPackage
 func RARVolume(head []byte) bool                               // a RAR's main header marks a volume
@@ -931,9 +933,10 @@ What each stage yields, and why, beside the `Meta` keys `dispatch` documents on 
   images, embedded files, and ink, is found at `page <id>, media <n>`, named by the name it was
   inserted or attached under, else by its media name; one with no content written, its data missing
   or invalid, is a failed child. A recording, an embedded file of type `audio` or `video`, carries
-  that type as its stored type, so content of no signature route knows, a NUL in its head, is
-  routed by it. A page's ink is an SVG, routed vision-converted, to the picture stage's PNG. A skipped section is an
-  unread child at `skipped section <name>`: encrypted for a password-protected one, else failed.
+  that type as its stored type, so content of no signature route knows is routed by that type when
+  its head isn't text. A page's ink is an SVG, routed vision-converted, to the picture stage's PNG.
+  A skipped section is an unread child at `skipped section <name>`: encrypted for a
+  password-protected one, else failed.
 - **audio.** No model runs: the stage prepares the windows a layer above transcribes and joins, and
   the plan it joins them by. Each window is yielded as the part's one decode cuts it, in plan order,
   `window N`, a 16 kHz mono 16-bit PCM WAV named by its SHA-256, its `Meta` carrying what a caller

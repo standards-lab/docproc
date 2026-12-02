@@ -165,6 +165,68 @@ func TestMediaTypeFallBack(t *testing.T) {
 	}
 }
 
+func TestMediaTypeTextByExtension(t *testing.T) {
+	const words = "the minutes of the meeting\n"
+	cases := []struct {
+		name, content, filename, want string
+	}{
+		{"md", words, "notes.md", "text/markdown"},
+		{"markdown", words, "notes.markdown", "text/markdown"},
+		{"csv", words, "table.csv", "text/csv"},
+		{"tsv", words, "table.tsv", "text/tab-separated-values"},
+		{"html", words, "page.html", "text/html"},
+		{"htm", words, "page.htm", "text/html"},
+		{"xml", words, "feed.xml", "application/xml"},
+		{"json", words, "data.json", "application/json"},
+		{"yaml", words, "config.yaml", "application/yaml"},
+		{"yml", words, "config.yml", "application/yaml"},
+		{"css", words, "site.css", "text/css"},
+		{"js", words, "app.js", "text/javascript"},
+		{"mjs", words, "app.mjs", "text/javascript"},
+		{"ics", words, "invite.ics", "text/calendar"},
+		{"vcf", words, "card.vcf", "text/vcard"},
+		{"uppercase, trailing dot", words, "NOTES.MD.", "text/markdown"},
+		{"unknown extension", words, "notes.txt", "text/plain"},
+		{"no extension", words, "README", "text/plain"},
+		{"not text named .md", "a\x01b\n", "notes.md", "application/octet-stream"},
+		{"not text named .json", "a\x01b\n", "data.json", "application/octet-stream"},
+		{"utf-8 bom named .md", "\xef\xbb\xbf# notes\n", "notes.md", "text/plain"},
+		{"shebang named .js", "#!/usr/bin/env node\nconsole.log(1)\n", "app.js", "text/plain"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := mediaType(t, c.content, c.filename, ""); got != c.want {
+				t.Errorf("MediaType = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestMediaTypeHEIFBrands(t *testing.T) {
+	cases := []struct {
+		name, content, want string
+	}{
+		{"heic", ftyp("heic", "mif1", "heic"), "image/heic"},
+		{"heix", ftyp("heix", "mif1", "heix"), "image/heic"},
+		{"heim", ftyp("heim", "mif1", "heim"), "image/heic"},
+		{"heis", ftyp("heis", "mif1", "heis"), "image/heic"},
+		{"hevc", ftyp("hevc", "msf1", "hevc"), "image/heic-sequence"},
+		{"hevx", ftyp("hevx", "msf1", "hevx"), "image/heic-sequence"},
+		{"heif", ftyp("heif", "mif1", "heif"), "image/heif"},
+		{"mif1", ftyp("mif1", "mif1", "heic"), "image/heif"},
+		{"miaf", ftyp("miaf", "miaf", "mif1"), "image/heif"},
+		{"msf1", ftyp("msf1", "msf1", "hevc"), "image/heif-sequence"},
+		{"iphone", ftyp("heic", "mif1", "MiHE", "MiPr", "miaf", "MiHB", "heic"), "image/heic"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := mediaType(t, c.content, "IMG_0001.HEIC", ""); got != c.want {
+				t.Errorf("MediaType = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
 type failingReader struct{ err error }
 
 func (f failingReader) ReadAt([]byte, int64) (int, error) { return 0, f.err }

@@ -99,7 +99,7 @@ func TestFileRoutes(t *testing.T) {
 		{"notice", "This product includes software\n", "NOTICE", "", route.Text, byHead},
 		{"transcript of an unlisted extension", "[00:01] Ann: hello\n", "call.transcript", "", route.Text, byHead},
 		{"windows-1252 text", "caf\xe9 \x93quoted\x94 \x80 5\n", "menu.txt", "", route.Text, byHead},
-		{"escape and bell", "\x1b[31mred\x1b[0m\a\n", "build.log", "", route.Text, byHead},
+		{"escape and bell", "\x1b[31mred\x1b[0m\a\n", "build.log", "", route.Unrouted, notText},
 		{"nul in the head", "plain\x00text", "a.txt", "text/plain", route.Unrouted, notText},
 		{"nul as the head's last byte", strings.Repeat("a", route.HeadLen-1) + "\x00", "a.txt", "", route.Unrouted, notText},
 		{"nul past the head", strings.Repeat("a", route.HeadLen) + "\x00", "a.txt", "", route.Text, byHead},

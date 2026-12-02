@@ -23,7 +23,7 @@
 // for a cabinet, and for content of no signature, which is a message by the .eml rule. A name's
 // extension never makes content text, nor does a stored audio or video type make text media.
 // Content no route claims, or that fails a claim's own check, falls back on its head: text when
-// its first [HeadLen] bytes hold no NUL byte, and unrouted when they do, its reason the claim it
+// its first [HeadLen] bytes are text, and unrouted when they aren't, its reason the claim it
 // failed, or "no routed signature", then ", text by its head" or ", not text"; content named .eml
 // or stored as a message whose header isn't a message's shape is the exception, its reason "a
 // message by its <name or type>, but not header-shaped", then "; text by its head" when it is
@@ -34,6 +34,11 @@
 // whole for an EncryptedPackage stream's directory entry, by [EncryptedPackage], which inspect
 // calls too; an mbox is read past its "From " line for a message's header; and content of no
 // signature is read for a message's header, a header after a UTF-8 byte order mark among them.
+// A head is text when it holds no C0 control other than tab, line feed, form feed, or carriage
+// return, and no DEL, and is either valid UTF-8 or windows-1252 without its five undefined bytes,
+// 0x81, 0x8D, 0x8F, 0x90, and 0x9D; a rune the head cuts off at its end is valid when the content
+// runs past the head. A byte order mark makes content text ahead of the test, so UTF-16 and UTF-32
+// marked by one are text.
 // The routes:
 //
 //   - [Document]: a PDF, for the document package's stage.
@@ -57,11 +62,11 @@
 //   - [Archive]: a ZIP that is neither office's nor ODF, a tar, gzip, zstd, 7z, RAR4, RAR5, xz,
 //     or bzip2 archive, or a cabinet not named .onepkg.
 //   - [Audio]: WAV, FLAC, MP3, an Ogg that begins no video stream, or M4A; or content of no
-//     signature stored as an audio type whose head holds a NUL byte.
+//     signature stored as an audio type whose head isn't text.
 //   - [Video]: MP4, Matroska, WebM, AVI, an MPEG program stream, or an Ogg video; or content of
-//     no signature stored as a video type whose head holds a NUL byte.
+//     no signature stored as a video type whose head isn't text.
 //   - [Text]: content marked by a byte order mark; a script, by its "#!" line; and the
-//     fallback's content whose head holds no NUL byte, whatever its name or stored audio or video
+//     fallback's content whose head is text, whatever its name or stored audio or video
 //     type: HTML, CSS, JavaScript, an EPUB's entries, a .txt, .csv, or .json, a LICENSE, prose
 //     that begins "From " without a message header, or content named .eml or stored as a message
 //     whose header isn't a message's shape, but for an SVG, which routes by its root element.
@@ -69,7 +74,7 @@
 //     executable; an .ost, whose reason names it, since mail refuses one; an XPS package, a ZIP
 //     holding FixedDocumentSequence.fdseq, whole or as its first piece, whatever its name, ahead
 //     of the OOXML rules, since one is an OPC package too and may be named .docx; and the
-//     fallback's content whose head holds a NUL byte, an OLE2 compound file without a legacy or
+//     fallback's content whose head isn't text, an OLE2 compound file without a legacy or
 //     .msg extension, an mbox's "From " line without a message header, and content named .eml or
 //     stored as a message whose header isn't a message's shape among it.
 //
@@ -91,9 +96,12 @@
 //   - [File] routes the file at a path, and says why; [At] routes content already open.
 //   - [MediaType] gives the media type of content as At routes it, on At's inputs: a [Kind]'s
 //     type by its signature; within a ZIP, an ODF package, or an OLE2 compound file, the name's
-//     extension first, for an OOXML, OpenDocument, or legacy office type, .msg's, or .zip's; and,
-//     for content of no signature, text/plain, message/rfc822, or application/octet-stream by
-//     its route.
+//     extension first, for an OOXML, OpenDocument, or legacy office type, .msg's, or .zip's; a
+//     HEIC's by its ftyp box's major brand, image/heic, image/heic-sequence, image/heif, or
+//     image/heif-sequence; and, for content of no signature, message/rfc822 or
+//     application/octet-stream by its route, or, for [Text], a type by the name's extension from
+//     route's own table, such as text/markdown for .md, text/csv for .csv, or application/json
+//     for .json, and text/plain for an extension outside it.
 //   - [Ext] reads a name's extension; [OOXMLExtension] reports whether it is an OOXML
 //     package's, the one table of them; [LegacyTarget] gives the OOXML format a legacy
 //     extension converts to, the one table of those; [EncryptedPackage] reports whether an OLE2
