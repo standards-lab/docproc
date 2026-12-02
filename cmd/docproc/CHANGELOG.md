@@ -18,6 +18,9 @@ postgres modules, and each system tool under `tools/` keep their own.
   stays beside its `export_test.go`. The command line, run directory, and exit codes don't change.
 - `mise run build` at the repository root writes the docproc command to the git-ignored
   `bin/docproc`.
+- The module requires the docproc base module at v0.12.0, from v0.11.0, whose
+  [CHANGELOG](../../CHANGELOG.md) states its changes in full.
+- The module requires go-core v0.15.0, from v0.14.0; nothing `docproc run` does changes with it.
 
 ## [v0.2.9] - 2026-11-28
 

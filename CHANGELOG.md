@@ -9,6 +9,11 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- `picture.LibreOfficeImage` is `gotenberg/gotenberg:9.11.1-libreoffice`, from 9.10.3-libreoffice,
+  pinned by its multi-arch index digest.
+
 ## [v0.12.0] - 2026-11-29
 
 This release lets `stages.Build` run soffice on the host, so a host without a docker socket has the
