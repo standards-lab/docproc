@@ -9,6 +9,12 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.14.0] - 2026-12-02
+
+This release narrows what `route.At` reads as text: a head holding a control byte, or bytes
+neither UTF-8 nor windows-1252, is no longer text. It also has `route.MediaType` type text of no
+signature by its name's extension, and a HEIC by its major brand.
+
 ### Changed
 
 - **Breaking:** content of no routed signature, or that fails a claim's own check, is text only
@@ -768,7 +774,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.14.0...HEAD
+[v0.14.0]: https://github.com/standards-lab/docproc/compare/v0.13.0...v0.14.0
 [v0.13.0]: https://github.com/standards-lab/docproc/compare/v0.12.0...v0.13.0
 [v0.12.0]: https://github.com/standards-lab/docproc/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/standards-lab/docproc/compare/v0.10.0...v0.11.0
