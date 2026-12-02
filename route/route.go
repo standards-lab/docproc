@@ -74,8 +74,8 @@ const (
 	// type>, but not header-shaped; text by its head". A name's extension never makes content
 	// text. A head is text when it holds no control byte, a C0 control other than tab, line feed,
 	// form feed, or carriage return, or DEL, and is either valid UTF-8 or windows-1252 without
-	// its five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. A rune the head cuts off at its end is valid when the content runs past the
-	// head, and invalid when the content ends there.
+	// its five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. A rune the head cuts off at its
+	// end is valid when the content runs past the head, and invalid when the content ends there.
 	Text Route = "text"
 	// Unrouted is a deliberate refusal: an executable, by a PE, ELF, or Mach-O signature; an XPS
 	// package, a ZIP holding a FixedDocumentSequence.fdseq entry, whole or as its first piece,
