@@ -9,6 +9,19 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** content of no routed signature, or that fails a claim's own check, is text only
+  when its first `route.HeadLen` bytes hold no control byte, a C0 control other than tab, line
+  feed, form feed, or carriage return, or DEL, and are valid UTF-8 holding no C1 control, a rune
+  cut off at the head's end allowed when the content runs past it, or windows-1252 without its
+  five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. Before, any head without a NUL byte was
+  text. Content with a control byte but no NUL byte, such as a log holding terminal escapes, and
+  content that is neither UTF-8 nor windows-1252 now routes `route.Unrouted`, and
+  `route.MediaType` types it application/octet-stream, not text/plain. Content stored as an audio
+  or video type routes by it when its head isn't text by the same test. A byte order mark still
+  makes content text ahead of the test.
+
 ## [v0.13.0] - 2026-12-02
 
 This release adds `route.MediaType`, the media type of content as `route.At` routes it, on `At`'s

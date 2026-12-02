@@ -89,6 +89,61 @@ func TestAtContent(t *testing.T) {
 	}
 }
 
+func TestAtText(t *testing.T) {
+	const (
+		byHead   = "no routed signature, text by its head"
+		notText  = "no routed signature, not text"
+		noHeader = `mbox "From " line without a message header, not text`
+		eml      = "a message by its .eml extension, but not header-shaped"
+	)
+	padded := strings.Repeat("a", route.HeadLen-2)
+	cases := []struct {
+		name, content, filename, mime string
+		want                          route.Route
+		why, media                    string
+	}{
+		{"utf-8", "café, naïve, 日本語, 😀\n", "a.txt", "", route.Text, byHead, "text/plain"},
+		{"utf-8 rune cut at the head's end", padded + "\u2041 more", "a.txt", "", route.Text, byHead, "text/plain"},
+		{"utf-8 four-byte rune cut at the head's end", padded + "😀 more", "a.txt", "", route.Text, byHead, "text/plain"},
+		{"utf-8 rune cut where the content ends", "abc\xe2\x81", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"utf-8 rune cut where a head of HeadLen ends", padded + "\xe2\x81", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"utf-8 c1 control", "a\u0085b\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"windows-1252", "caf\xe9 \x93quoted\x94 \x80 5\n", "menu.txt", "", route.Text, byHead, "text/plain"},
+		{"windows-1252 undefined 0x81", "caf\xe9 \x81\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"windows-1252 undefined 0x8d", "caf\xe9 \x8d\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"windows-1252 undefined 0x8f", "caf\xe9 \x8f\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"windows-1252 undefined 0x90", "caf\xe9 \x90\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"windows-1252 undefined 0x9d", "caf\xe9 \x9d\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"start of heading", "a\x01b\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"escape", "\x1b[31mred\x1b[0m\n", "build.log", "", route.Unrouted, notText, "application/octet-stream"},
+		{"vertical tab", "a\vb\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"delete", "a\x7fb\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"tab, line feed, carriage return, form feed", "a\tb\r\nc\fd\n", "a.txt", "", route.Text, byHead, "text/plain"},
+		{"a control past the head", strings.Repeat("a", route.HeadLen) + "\x1b", "a.txt", "", route.Text, byHead, "text/plain"},
+		{"utf-16 little-endian bom", "\xff\xfeh\x00i\x00\n\x00", "a.txt", "", route.Text, "text by its UTF-16 byte order mark", "text/plain"},
+		{"mbox line with an escape", "From the desk of Ann\n\x1b[0m\n", "", "", route.Unrouted, noHeader, "application/mbox"},
+		{"eml not header-shaped, an escape", "Dear Bob,\x1bhello\n", "a.eml", "", route.Unrouted, eml, "application/octet-stream"},
+		{"an escape stored as audio", "a\x1bb", "a.mp3", "audio/mpeg", route.Audio, "no known signature, stored as audio/mpeg", "application/octet-stream"},
+		{"windows-1252 stored as audio", "caf\xe9\n", "a.mp3", "audio/mpeg", route.Text, byHead, "text/plain"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := strings.NewReader(c.content)
+			head := []byte(c.content[:min(len(c.content), route.HeadLen)])
+			got, why, err := route.At(r, int64(len(c.content)), head, c.filename, c.mime)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != c.want || why != c.why {
+				t.Errorf("route %q (%s), want %q (%s)", got, why, c.want, c.why)
+			}
+			if got := mediaType(t, c.content, c.filename, c.mime); got != c.media {
+				t.Errorf("MediaType = %q, want %q", got, c.media)
+			}
+		})
+	}
+}
+
 func TestAtNearClaims(t *testing.T) {
 	const (
 		separator = "From ann@example.org Sat Jan  3 01:05:34 1996\n"

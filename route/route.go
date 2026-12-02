@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"unicode/utf8"
 )
 
 // Route names the stage content goes to next, for the caller to run, as the package doc lists
@@ -54,24 +55,28 @@ const (
 	Archive Route = "archive"
 	// Audio is WAV, FLAC, MP3, an Ogg that begins no video stream, or M4A; and content of no
 	// signature whose stored MIME type's top-level type is audio and whose first [HeadLen] bytes
-	// hold a NUL byte, so the fallback refuses it as text.
+	// aren't text, as [Text] reads them, so the fallback refuses it as text.
 	Audio Route = "audio"
 	// Video is MP4, Matroska, WebM, AVI, an MPEG program stream, or an Ogg that begins a Theora,
 	// VP8, Dirac, or OGM video stream; and content of no signature whose stored MIME type's
-	// top-level type is video and whose first [HeadLen] bytes hold a NUL byte, so the fallback
-	// refuses it as text.
+	// top-level type is video and whose first [HeadLen] bytes aren't text, as [Text] reads them,
+	// so the fallback refuses it as text.
 	Video Route = "video"
 	// Text is content that begins with a UTF-8, UTF-16, or UTF-32 byte order mark; a script, by
 	// its "#!" line; and, as the fallback, content no other route claims, or that fails a
-	// claim's own check, whose first [HeadLen] bytes hold no NUL byte, whatever its name or
-	// stored audio or video type: HTML, CSS, JavaScript, an EPUB's entries, a .txt, .csv, or
+	// claim's own check, whose first [HeadLen] bytes are text, whatever its name or stored audio
+	// or video type: HTML, CSS, JavaScript, an EPUB's entries, a .txt, .csv, or
 	// .json, a LICENSE, prose that begins "From " without a message header, or a mislabelled
 	// attachment stored as audio among it. Its reason ends ", text by its head" and begins with
 	// the claim it failed, such as "OLE2 signature without a legacy or .msg extension", `mbox
 	// "From " line without a message header`, or "no routed signature"; for content named .eml or
 	// stored as a message whose header isn't a message's shape, it is "a message by its <name or
 	// type>, but not header-shaped; text by its head". A name's extension never makes content
-	// text.
+	// text. A head is text when it holds no control byte, a C0 control other than tab, line feed,
+	// form feed, or carriage return, or DEL, and is either valid UTF-8 holding no C1 control,
+	// U+0080 through U+009F, or windows-1252 without its five undefined bytes, 0x81, 0x8D, 0x8F,
+	// 0x90, and 0x9D. A rune the head cuts off at its end is valid when the content runs past the
+	// head, and invalid when the content ends there.
 	Text Route = "text"
 	// Unrouted is a deliberate refusal: an executable, by a PE, ELF, or Mach-O signature; an XPS
 	// package, a ZIP holding a FixedDocumentSequence.fdseq entry, whole or as its first piece,
@@ -79,7 +84,8 @@ const (
 	// named .docx; and an .ost, an offline store mail refuses. It is the fallback's too: content
 	// no other route claims, or that fails a claim's own check, such as an OLE2 compound file
 	// without a legacy or .msg extension, nor an encrypted OOXML package's stream and name, or an
-	// mbox's "From " line without a message header, whose first [HeadLen] bytes hold a NUL byte.
+	// mbox's "From " line without a message header, whose first [HeadLen] bytes aren't text, as
+	// [Text] reads them: a control byte, or bytes neither UTF-8 nor windows-1252 reads.
 	// Its reason then ends ", not text" and begins with the claim it failed, or "no routed
 	// signature"; for content named .eml or stored as a message whose header isn't a message's
 	// shape, it is "a message by its <name or type>, but not header-shaped".
@@ -232,13 +238,14 @@ func File(path, name, mimeType string) (Route, string, error) {
 // whose first line is a field: an mbox is [Nested] only with one, and content of no signature, or
 // of a UTF-8 byte order mark, with one is a message whatever its name. Content of no signature
 // Identify knows whose mimeType's top-level type is audio or video, such as a OneNote recording's
-// stored "audio", routes Audio or Video only when head holds a NUL byte. Content no route claims,
+// stored "audio", routes Audio or Video only when head isn't text. Content no route claims,
 // an OLE2 compound file without a legacy or .msg extension, nor an encrypted OOXML package's stream
 // and name, an mbox without a message's header, and content named .eml or stored as a message whose
-// header isn't a message's shape fall back on head: [Text] when it holds no NUL byte, [Unrouted]
-// when it does. It returns an error only for r's own.
+// header isn't a message's shape fall back on head: [Text] when it is text, as Text's doc reads
+// a head, and [Unrouted] when it isn't. It returns an error only for r's own.
 func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, string, error) {
 	head = head[:min(len(head), HeadLen)]
+	cut := int64(len(head)) < size
 	ext := Ext(name)
 	kind := Identify(head)
 	switch kind {
@@ -275,10 +282,10 @@ func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, s
 			return Nested, `mbox "From " line`, nil
 		}
 		claim := `mbox "From " line without a message header`
-		route, why := fallBack(head, claim+", text by its head", claim+", not text")
+		route, why := fallBack(head, cut, claim+", text by its head", claim+", not text")
 		return route, why, nil
 	}
-	if route, why := byKind(kind, ext, head); route != "" {
+	if route, why := byKind(kind, ext, head, cut); route != "" {
 		return route, why, nil
 	}
 	readHeader := func() (headerFields, error) { return header(io.NewSectionReader(r, 0, size)) }
@@ -289,12 +296,12 @@ func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, s
 			return "", "", err
 		case !fields.shaped():
 			claim := "a message by its " + as + ", but not header-shaped"
-			route, why := fallBack(head, claim+"; text by its head", claim)
+			route, why := fallBack(head, cut, claim+"; text by its head", claim)
 			return route, why, nil
 		}
 		return Nested, "a message by its " + as + ", header-shaped", nil
 	}
-	if r := storedMedia(mimeType); r != "" && kind == Unknown && holdsNUL(head) {
+	if r := storedMedia(mimeType); r != "" && kind == Unknown && !textual(head, cut) {
 		return r, "no known signature, stored as " + mimeType, nil
 	}
 	if kind == Unknown || kind == UTF8BOM {
@@ -310,18 +317,59 @@ func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, s
 		return Text, "text by its " + bom + " byte order mark", nil
 	}
 	const unclaimed = "no routed signature"
-	route, why := fallBack(head, unclaimed+", text by its head", unclaimed+", not text")
+	route, why := fallBack(head, cut, unclaimed+", text by its head", unclaimed+", not text")
 	return route, why, nil
 }
 
-func fallBack(head []byte, textWhy, notTextWhy string) (Route, string) {
-	if holdsNUL(head) {
-		return Unrouted, notTextWhy
+func fallBack(head []byte, cut bool, textWhy, notTextWhy string) (Route, string) {
+	if textual(head, cut) {
+		return Text, textWhy
 	}
-	return Text, textWhy
+	return Unrouted, notTextWhy
 }
 
-func holdsNUL(head []byte) bool { return bytes.IndexByte(head, 0) >= 0 }
+func textual(head []byte, cut bool) bool {
+	for _, b := range head {
+		if b < 0x20 && b != '\t' && b != '\n' && b != '\f' && b != '\r' || b == 0x7f {
+			return false
+		}
+	}
+	if whole, ok := utf8Whole(head, cut); ok {
+		for len(whole) > 0 {
+			r, n := utf8.DecodeRune(whole)
+			if r >= 0x80 && r <= 0x9f {
+				return false
+			}
+			whole = whole[n:]
+		}
+		return true
+	}
+	for _, b := range head {
+		switch b {
+		case 0x81, 0x8d, 0x8f, 0x90, 0x9d:
+			return false
+		}
+	}
+	return true
+}
+
+func utf8Whole(head []byte, cut bool) ([]byte, bool) {
+	if utf8.Valid(head) {
+		return head, true
+	}
+	if !cut {
+		return nil, false
+	}
+	for i := len(head) - 1; i >= max(len(head)-utf8.UTFMax+1, 0); i-- {
+		if utf8.RuneStart(head[i]) {
+			if !utf8.FullRune(head[i:]) && utf8.Valid(head[:i]) {
+				return head[:i], true
+			}
+			return nil, false
+		}
+	}
+	return nil, false
+}
 
 func mboxHeader(r io.Reader) (headerFields, error) {
 	br := bufio.NewReaderSize(r, headerLineMax)
@@ -350,7 +398,7 @@ func storedMedia(mimeType string) Route {
 	return ""
 }
 
-func byKind(kind Kind, ext string, head []byte) (Route, string) {
+func byKind(kind Kind, ext string, head []byte, cut bool) (Route, string) {
 	if r, ok := kindRoutes[kind]; ok {
 		return r.route, r.why
 	}
@@ -371,7 +419,7 @@ func byKind(kind Kind, ext string, head []byte) (Route, string) {
 			return Nested, "OLE2 signature, .msg extension"
 		}
 		claim := "OLE2 signature without a legacy or .msg extension"
-		return fallBack(head, claim+", text by its head", claim+", not text")
+		return fallBack(head, cut, claim+", text by its head", claim+", not text")
 	case MSCF:
 		if ext == ".onepkg" {
 			return OneNote, "cabinet signature, .onepkg extension"
