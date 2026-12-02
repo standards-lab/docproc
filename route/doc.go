@@ -34,10 +34,11 @@
 // whole for an EncryptedPackage stream's directory entry, by [EncryptedPackage], which inspect
 // calls too; an mbox is read past its "From " line for a message's header; and content of no
 // signature is read for a message's header, a header after a UTF-8 byte order mark among them.
-// A head is text when it holds no control byte, a C0 control other than tab, line feed, form
-// feed, or carriage return, or DEL, and is either valid UTF-8 or windows-1252 without its five
-// undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D; a rune the head cuts off at its end is valid when the content runs past the head. A byte
-// order mark makes content text ahead of the test, so UTF-16 and UTF-32 marked by one are text.
+// A head is text when it holds no C0 control other than tab, line feed, form feed, or carriage
+// return, and no DEL, and is either valid UTF-8 or windows-1252 without its five undefined bytes,
+// 0x81, 0x8D, 0x8F, 0x90, and 0x9D; a rune the head cuts off at its end is valid when the content
+// runs past the head. A byte order mark makes content text ahead of the test, so UTF-16 and UTF-32
+// marked by one are text.
 // The routes:
 //
 //   - [Document]: a PDF, for the document package's stage.

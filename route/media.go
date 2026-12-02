@@ -114,7 +114,7 @@ const outlookType = "application/vnd.ms-outlook"
 // hevx; image/heif for heif, mif1, or miaf; and image/heif-sequence for msf1. Content of no
 // signature takes the route At gives it, with name and mimeType: message/rfc822 for [Nested];
 // application/octet-stream for any route but [Text], whatever its name; and, for Text, a type by
-// name's extension, text/markdown for .md or .markdown, text/csv for .csv,
+// the name's extension, text/markdown for .md or .markdown, text/csv for .csv,
 // text/tab-separated-values for .tsv, text/html for .html or .htm, application/xml for .xml,
 // application/json for .json, application/yaml for .yaml or .yml, text/css for .css,
 // text/javascript for .js or .mjs, text/calendar for .ics, and text/vcard for .vcf, or text/plain

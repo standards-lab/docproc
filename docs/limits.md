@@ -5,15 +5,15 @@ an unencrypted one that is not a text, spreadsheet, presentation, or drawing doc
 such as a formula, chart, database, or image package (`.odf`, `.odc`, `.odb`, `.odi`), with no
 processor yet. ISO routes to no stage. docproc runs no virus scan and flags no macro in an OLE2
 file. Content no processor claims is read as text, whatever its name, when its first 4096 bytes hold
-no control byte (a C0 control other than tab, line feed, form feed, or carriage return, or DEL) and
-are valid UTF-8, a rune cut off at the 4096th byte allowed, or windows-1252
-without its five undefined bytes (0x81, 0x8D, 0x8F, 0x90, 0x9D); otherwise it is unrouted. So HTML
-and an EPUB's entries are read as raw text, with no structure, and UTF-16 without a byte order mark,
-which holds NULs, and a log holding terminal escapes are refused. docproc detects no
-text's encoding: it reads text by its byte order mark, as UTF-8, or else as windows-1252, so a
-legacy multibyte encoding such as Shift-JIS, EUC-JP, or ISO-2022-JP reads as mojibake. Beyond that,
-each stage inherits its tool's limits, as the tools' READMEs
-([docproc-ooxml](../tools/ooxml/README.md), [docproc-mail](../tools/mail/README.md),
+no control byte and are either valid UTF-8 or windows-1252 without its five undefined bytes (0x81,
+0x8D, 0x8F, 0x90, 0x9D), and is unrouted otherwise. A control byte is a C0 control other than tab,
+line feed, form feed, or carriage return, or DEL. A UTF-8 rune cut off at the 4096th byte is allowed
+when the content runs past it. So HTML and an EPUB's entries are read as raw text, with no
+structure, while UTF-16 without a byte order mark, which holds NULs, and a log holding terminal
+escapes are refused. docproc detects no text's encoding: it reads text by its byte order mark, as
+UTF-8, or else as windows-1252, so a legacy multibyte encoding such as Shift-JIS, EUC-JP, or
+ISO-2022-JP reads as mojibake. Beyond that, each stage inherits its tool's limits, as the tools'
+READMEs ([docproc-ooxml](../tools/ooxml/README.md), [docproc-mail](../tools/mail/README.md),
 [docproc-onenote](../tools/onenote/README.md)) state them in full; these are the ones a host sizes
 or routes by.
 

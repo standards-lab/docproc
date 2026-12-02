@@ -72,10 +72,10 @@ const (
 	// "From " line without a message header`, or "no routed signature"; for content named .eml or
 	// stored as a message whose header isn't a message's shape, it is "a message by its <name or
 	// type>, but not header-shaped; text by its head". A name's extension never makes content
-	// text. A head is text when it holds no control byte, a C0 control other than tab, line feed,
-	// form feed, or carriage return, or DEL, and is either valid UTF-8 or windows-1252 without
-	// its five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. A rune the head cuts off at its
-	// end is valid when the content runs past the head, and invalid when the content ends there.
+	// text. A head is text when it holds no C0 control other than tab, line feed, form feed, or
+	// carriage return, and no DEL, and is either valid UTF-8 or windows-1252 without its five
+	// undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. A rune the head cuts off at its end is
+	// valid when the content runs past the head, and invalid when the content ends there.
 	Text Route = "text"
 	// Unrouted is a deliberate refusal: an executable, by a PE, ELF, or Mach-O signature; an XPS
 	// package, a ZIP holding a FixedDocumentSequence.fdseq entry, whole or as its first piece,
@@ -84,7 +84,7 @@ const (
 	// no other route claims, or that fails a claim's own check, such as an OLE2 compound file
 	// without a legacy or .msg extension, nor an encrypted OOXML package's stream and name, or an
 	// mbox's "From " line without a message header, whose first [HeadLen] bytes aren't text, as
-	// [Text] reads them: a control byte, or bytes neither UTF-8 nor windows-1252 reads.
+	// [Text] reads them: a control byte, or bytes that neither UTF-8 nor windows-1252 reads.
 	// Its reason then ends ", not text" and begins with the claim it failed, or "no routed
 	// signature"; for content named .eml or stored as a message whose header isn't a message's
 	// shape, it is "a message by its <name or type>, but not header-shaped".
