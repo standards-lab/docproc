@@ -19,8 +19,7 @@ signature by its name's extension, and a HEIC by its major brand.
 
 - **Breaking:** content of no routed signature, or that fails a claim's own check, is text only
   when its first `route.HeadLen` bytes hold no control byte, a C0 control other than tab, line
-  feed, form feed, or carriage return, or DEL, and are valid UTF-8 holding no C1 control, a rune
-  cut off at the head's end allowed when the content runs past it, or windows-1252 without its
+  feed, form feed, or carriage return, or DEL, and are valid UTF-8, a rune cut off at the head's end allowed when the content runs past it, or windows-1252 without its
   five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. Before, any head without a NUL byte was
   text. Content with a control byte but no NUL byte, such as a log holding terminal escapes, and
   content that is neither UTF-8 nor windows-1252 now routes `route.Unrouted`, and

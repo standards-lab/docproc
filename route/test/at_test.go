@@ -107,7 +107,7 @@ func TestAtText(t *testing.T) {
 		{"utf-8 four-byte rune cut at the head's end", padded + "😀 more", "a.txt", "", route.Text, byHead, "text/plain"},
 		{"utf-8 rune cut where the content ends", "abc\xe2\x81", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
 		{"utf-8 rune cut where a head of HeadLen ends", padded + "\xe2\x81", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
-		{"utf-8 c1 control", "a\u0085b\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
+		{"utf-8 c1 control", "a\u0085b\n", "a.txt", "", route.Text, byHead, "text/plain"},
 		{"windows-1252", "caf\xe9 \x93quoted\x94 \x80 5\n", "menu.txt", "", route.Text, byHead, "text/plain"},
 		{"windows-1252 undefined 0x81", "caf\xe9 \x81\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},
 		{"windows-1252 undefined 0x8d", "caf\xe9 \x8d\n", "a.txt", "", route.Unrouted, notText, "application/octet-stream"},

@@ -73,9 +73,8 @@ const (
 	// stored as a message whose header isn't a message's shape, it is "a message by its <name or
 	// type>, but not header-shaped; text by its head". A name's extension never makes content
 	// text. A head is text when it holds no control byte, a C0 control other than tab, line feed,
-	// form feed, or carriage return, or DEL, and is either valid UTF-8 holding no C1 control,
-	// U+0080 through U+009F, or windows-1252 without its five undefined bytes, 0x81, 0x8D, 0x8F,
-	// 0x90, and 0x9D. A rune the head cuts off at its end is valid when the content runs past the
+	// form feed, or carriage return, or DEL, and is either valid UTF-8 or windows-1252 without
+	// its five undefined bytes, 0x81, 0x8D, 0x8F, 0x90, and 0x9D. A rune the head cuts off at its end is valid when the content runs past the
 	// head, and invalid when the content ends there.
 	Text Route = "text"
 	// Unrouted is a deliberate refusal: an executable, by a PE, ELF, or Mach-O signature; an XPS
@@ -334,12 +333,7 @@ func textual(head []byte, cut bool) bool {
 			return false
 		}
 	}
-	if whole, ok := utf8Whole(head, cut); ok {
-		for _, r := range string(whole) {
-			if r >= 0x80 && r <= 0x9f {
-				return false
-			}
-		}
+	if utf8Head(head, cut) {
 		return true
 	}
 	for _, b := range head {
@@ -351,22 +345,19 @@ func textual(head []byte, cut bool) bool {
 	return true
 }
 
-func utf8Whole(head []byte, cut bool) ([]byte, bool) {
+func utf8Head(head []byte, cut bool) bool {
 	if utf8.Valid(head) {
-		return head, true
+		return true
 	}
 	if !cut {
-		return nil, false
+		return false
 	}
 	for i := len(head) - 1; i >= max(len(head)-utf8.UTFMax+1, 0); i-- {
 		if utf8.RuneStart(head[i]) {
-			if !utf8.FullRune(head[i:]) && utf8.Valid(head[:i]) {
-				return head[:i], true
-			}
-			return nil, false
+			return !utf8.FullRune(head[i:]) && utf8.Valid(head[:i])
 		}
 	}
-	return nil, false
+	return false
 }
 
 func mboxHeader(r io.Reader) (headerFields, error) {

@@ -6,7 +6,7 @@ such as a formula, chart, database, or image package (`.odf`, `.odc`, `.odb`, `.
 processor yet. ISO routes to no stage. docproc runs no virus scan and flags no macro in an OLE2
 file. Content no processor claims is read as text, whatever its name, when its first 4096 bytes hold
 no control byte (a C0 control other than tab, line feed, form feed, or carriage return, or DEL) and
-are valid UTF-8 with no C1 control, a rune cut off at the 4096th byte allowed, or windows-1252
+are valid UTF-8, a rune cut off at the 4096th byte allowed, or windows-1252
 without its five undefined bytes (0x81, 0x8D, 0x8F, 0x90, 0x9D); otherwise it is unrouted. So HTML
 and an EPUB's entries are read as raw text, with no structure, and UTF-16 without a byte order mark,
 which holds NULs, and a log holding terminal escapes are refused. docproc detects no
