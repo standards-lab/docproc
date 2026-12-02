@@ -55,15 +55,16 @@ var boundVars = []string{
 func startingBounds() settings.Run {
 	return settings.Run{
 		Stages: stages.Options{
-			Memory:      2 * gib,
-			Timeout:     10 * time.Minute,
-			Idle:        2 * time.Minute,
-			Inspect:     inspect.Options{BombRatio: 1000, BombSize: 1 * gib, Entries: 100_000},
-			Concurrency: 1,
-			Document:    document.ImagesRequest{DPI: 150, Text: true, MaxPixels: 64_000_000},
-			Video:       media.Request{MaxSide: 2048},
-			Magick:      picture.Limits{Area: 256_000_000, Memory: 1 * gib, Map: 2 * gib, Disk: 8 * gib},
-			Audio:       audio.Request{Limit: 30 * time.Second},
+			Memory:            2 * gib,
+			LibreOfficeMemory: 2 * gib,
+			Timeout:           10 * time.Minute,
+			Idle:              2 * time.Minute,
+			Inspect:           inspect.Options{BombRatio: 1000, BombSize: 1 * gib, Entries: 100_000},
+			Concurrency:       1,
+			Document:          document.ImagesRequest{DPI: 150, Text: true, MaxPixels: 64_000_000},
+			Video:             media.Request{MaxSide: 2048},
+			Magick:            picture.Limits{Area: 256_000_000, Memory: 1 * gib, Map: 2 * gib, Disk: 8 * gib},
+			Audio:             audio.Request{Limit: 30 * time.Second},
 		},
 		Limits:       dispatch.Limits{Parts: 100_000, Bytes: 32 * gib, Depth: 16},
 		Release:      10 * time.Second,
@@ -119,7 +120,10 @@ func TestBounds_EachVariableOverridesItsBound(t *testing.T) {
 		name, value string
 		set         func(*settings.Run)
 	}{
-		{"DOCPROC_TOOL_MEMORY", "536870912", func(b *settings.Run) { b.Stages.Memory = 512 << 20 }},
+		{"DOCPROC_TOOL_MEMORY", "536870912", func(b *settings.Run) {
+			b.Stages.Memory = 512 << 20
+			b.Stages.LibreOfficeMemory = 512 << 20
+		}},
 		{"DOCPROC_UNIT_TIMEOUT", "90s", func(b *settings.Run) { b.Stages.Timeout = 90 * time.Second }},
 		{"DOCPROC_STREAM_IDLE", "1m30s", func(b *settings.Run) { b.Stages.Idle = 90 * time.Second }},
 		{"DOCPROC_MAX_PARTS", "50", func(b *settings.Run) { b.Limits.Parts = 50 }},

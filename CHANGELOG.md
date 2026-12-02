@@ -9,6 +9,30 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.13.0] - 2026-12-02
+
+This release adds `route.MediaType`, the media type of content as `route.At` routes it, on `At`'s
+inputs, so a caller takes a media type and a route from one reading of the content. It also moves
+`picture.LibreOfficeImage` to gotenberg 9.11.1.
+
+### Added
+
+- `route.MediaType(r, size, head, name, mimeType)`, the media type of content as `route.At` routes
+  it: a `route.Kind`'s type by its signature, such as application/pdf, application/zip for a ZIP or
+  an ODF package, and application/x-ole-storage for an OLE2 compound file; within a ZIP, an ODF
+  package, or an OLE2 compound file, the name's extension, by `route.Ext`, first: an OOXML type for
+  an extension `route.OOXMLExtension` reports, an OpenDocument type for .odt, .ods, .odp, or .odg
+  and application/zip for .zip within a ZIP or ODF package, and a legacy office type for an
+  extension `route.LegacyTarget` converts and application/vnd.ms-outlook for .msg within an OLE2
+  compound file; and, for content of no signature, text/plain when it routes `route.Text`,
+  message/rfc822 when it routes `route.Nested`, and application/octet-stream otherwise. It returns
+  an error only for the reader's own.
+
+### Changed
+
+- `picture.LibreOfficeImage` is `gotenberg/gotenberg:9.11.1-libreoffice`, from 9.10.3-libreoffice,
+  pinned by its multi-arch index digest.
+
 ## [v0.12.0] - 2026-11-29
 
 This release lets `stages.Build` run soffice on the host, so a host without a docker socket has the
@@ -721,7 +745,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.13.0...HEAD
+[v0.13.0]: https://github.com/standards-lab/docproc/compare/v0.12.0...v0.13.0
 [v0.12.0]: https://github.com/standards-lab/docproc/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/standards-lab/docproc/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/standards-lab/docproc/compare/v0.9.0...v0.10.0
