@@ -21,6 +21,16 @@ tool under `tools/` keeps its own.
   `route.MediaType` types it application/octet-stream, not text/plain. Content stored as an audio
   or video type routes by it when its head isn't text by the same test. A byte order mark still
   makes content text ahead of the test.
+- `route.MediaType` types content of no signature that routes `route.Text` by its name's
+  extension, by `route.Ext`, from route's own table: text/markdown for .md or .markdown, text/csv
+  for .csv, text/tab-separated-values for .tsv, text/html for .html or .htm, application/xml for
+  .xml, application/json for .json, application/yaml for .yaml or .yml, text/css for .css,
+  text/javascript for .js or .mjs, text/calendar for .ics, and text/vcard for .vcf; any other
+  extension stays text/plain, as does text marked by a byte order mark or a script's "#!" line.
+  Content that isn't text stays application/octet-stream whatever its name.
+- `route.MediaType` types a `route.HEIC` by its ftyp box's major brand: image/heic for heic, heix,
+  heim, or heis; image/heic-sequence for hevc or hevx; image/heif for heif, mif1, or miaf; and
+  image/heif-sequence for msf1. Before, every HEIC was image/heic. Its route is unchanged.
 
 ## [v0.13.0] - 2026-12-02
 

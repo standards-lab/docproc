@@ -96,6 +96,12 @@ func Identify(head []byte) Kind                                // at most HeadLe
 func File(path, name, mimeType string) (Route, string, error) // the route, and why
 func At(r io.ReaderAt, size int64, head []byte, name, mimeType string) (Route, string, error)
 func MediaType(r io.ReaderAt, size int64, head []byte, name, mimeType string) (string, error)
+    // a Kind's type; a HEIC's by its major brand: heic, heix, heim, heis image/heic; hevc, hevx
+    // image/heic-sequence; heif, mif1, miaf image/heif; msf1 image/heif-sequence. Text of no
+    // signature by Ext from route's table: .md, .markdown text/markdown; .csv text/csv; .tsv
+    // text/tab-separated-values; .html, .htm text/html; .xml application/xml; .json
+    // application/json; .yaml, .yml application/yaml; .css text/css; .js, .mjs text/javascript;
+    // .ics text/calendar; .vcf text/vcard; any other text/plain. Not text: octet-stream
 func Ext(name string) string                                   // trimmed and lowercased
 func EncryptedPackage(r io.ReaderAt, size int64) (bool, error) // an OLE2 EncryptedPackage
 func RARVolume(head []byte) bool                               // a RAR's main header marks a volume

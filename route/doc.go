@@ -96,9 +96,12 @@
 //   - [File] routes the file at a path, and says why; [At] routes content already open.
 //   - [MediaType] gives the media type of content as At routes it, on At's inputs: a [Kind]'s
 //     type by its signature; within a ZIP, an ODF package, or an OLE2 compound file, the name's
-//     extension first, for an OOXML, OpenDocument, or legacy office type, .msg's, or .zip's; and,
-//     for content of no signature, text/plain, message/rfc822, or application/octet-stream by
-//     its route.
+//     extension first, for an OOXML, OpenDocument, or legacy office type, .msg's, or .zip's; a
+//     HEIC's by its ftyp box's major brand, image/heic, image/heic-sequence, image/heif, or
+//     image/heif-sequence; and, for content of no signature, message/rfc822 or
+//     application/octet-stream by its route, or, for [Text], a type by the name's extension from
+//     route's own table, such as text/markdown for .md, text/csv for .csv, or application/json
+//     for .json, and text/plain for an extension outside it.
 //   - [Ext] reads a name's extension; [OOXMLExtension] reports whether it is an OOXML
 //     package's, the one table of them; [LegacyTarget] gives the OOXML format a legacy
 //     extension converts to, the one table of those; [EncryptedPackage] reports whether an OLE2
