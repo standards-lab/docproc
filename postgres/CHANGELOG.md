@@ -14,7 +14,7 @@ each system tool under `tools/` keep their own.
 
 - The module's unit tests and integration suite sit in its `test/` directory as an external test
   package. No exported API changes.
-- The module requires the docproc base module at v0.12.0, from v0.11.0, and passes its
+- The module requires the docproc base module at v0.13.0, from v0.11.0, and passes its
   `dispatchtest.Index` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
 
 ## [v0.1.9] - 2026-11-28
