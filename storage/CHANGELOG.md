@@ -10,12 +10,26 @@ each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-11
+
+This release requires the docproc base module at v0.14.1 and go-storage at v0.9.0, whose go-core
+v0.15.0 breaks an importer that calls `EventKind.Raise`. Its exported API is unchanged.
+
 ### Changed
 
+- **Breaking:** The `go-storage` requirement is v0.9.0, which requires `go-core` v0.15.0. go-core's
+  v0.13.0 changes `EventKind.Raise` to take an `event.RaiseOptions`, so an importer that calls it
+  changes with this upgrade. go-storage's own API is unchanged, and this module calls no
+  `EventKind.Raise`.
+- The live tier's `go-storage/s3` requirement is v0.4.0, which requires go-storage v0.9.0. Its
+  multipart `Put` holds at most `part_size` × (`concurrency` + 2) bytes of a body, and a one-part
+  `Put` carries a CRC32 checksum; the provider's changelog states the rest.
+- The module requires the docproc base module at v0.14.1, from v0.11.0, and passes its
+  `dispatchtest.Content` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
+  This module stores an output's bytes and reads none of their content, so v0.14.0's narrower
+  text routing reaches a caller through the base module, not through this module.
 - The module's unit tests and integration suite sit in its `test/` directory as an external test
   package. No exported API changes.
-- The module requires the docproc base module at v0.13.0, from v0.11.0, and passes its
-  `dispatchtest.Content` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
 
 ## [v0.1.9] - 2026-11-28
 
@@ -146,7 +160,8 @@ The first release. It requires `github.com/standards-lab/docproc` v0.1.0, whose
   a missing container; the live tier, under `-tags integration`, runs it over go-storage's S3
   provider against the compose harness's SeaweedFS.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/storage/v0.1.9...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/storage/v0.2.0...HEAD
+[v0.2.0]: https://github.com/standards-lab/docproc/compare/storage/v0.1.9...storage/v0.2.0
 [v0.1.9]: https://github.com/standards-lab/docproc/compare/storage/v0.1.8...storage/v0.1.9
 [v0.1.8]: https://github.com/standards-lab/docproc/compare/storage/v0.1.7...storage/v0.1.8
 [v0.1.7]: https://github.com/standards-lab/docproc/compare/storage/v0.1.6...storage/v0.1.7

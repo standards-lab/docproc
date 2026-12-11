@@ -10,17 +10,28 @@ postgres modules, and each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+## [v0.2.10] - 2026-12-11
+
+This release requires the docproc base module at v0.14.1, go-cli-sdk at v0.5.0, and x/sys at
+v0.51.0. Its command line, run directory, and exit codes are unchanged.
+
 ### Changed
 
+- The module requires the docproc base module at v0.14.1, from v0.11.0, whose
+  [CHANGELOG](../../CHANGELOG.md) states its changes in full. Through it, `docproc run`'s office
+  and vision-converted routes require rsvg-convert 2.58 or later and are Missing without it, and
+  content whose head holds a control byte, or is neither UTF-8 nor windows-1252, routes as
+  unrouted, not as text.
+- The module requires go-cli-sdk v0.5.0, from v0.4.0, whose go-core v0.15.0 the module already
+  required; nothing `docproc run` does changes with it.
+- The module requires go-core v0.15.0, from v0.14.0; nothing `docproc run` does changes with it.
+- The module requires golang.org/x/sys v0.51.0, from v0.50.0.
 - Each package's tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), with its fixtures in `<pkg>/test/testdata/`, except two: the
   built-binary tier in `integration/`, and `internal/run`'s test of its birth-time probe hook, which
   stays beside its `export_test.go`. The command line, run directory, and exit codes don't change.
 - `mise run build` at the repository root writes the docproc command to the git-ignored
   `bin/docproc`.
-- The module requires the docproc base module at v0.13.0, from v0.11.0, whose
-  [CHANGELOG](../../CHANGELOG.md) states its changes in full.
-- The module requires go-core v0.15.0, from v0.14.0; nothing `docproc run` does changes with it.
 
 ## [v0.2.9] - 2026-11-28
 
@@ -356,7 +367,8 @@ and go-core v0.12.0, in place of the spike's port of go-cli-sdk v0.2.0's.
   writes, read back through `rundir`, and the report it renders of a fixture run and of a killed
   run.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.9...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.10...HEAD
+[v0.2.10]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.9...cmd/docproc/v0.2.10
 [v0.2.9]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.8...cmd/docproc/v0.2.9
 [v0.2.8]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.7...cmd/docproc/v0.2.8
 [v0.2.7]: https://github.com/standards-lab/docproc/compare/cmd/docproc/v0.2.6...cmd/docproc/v0.2.7
