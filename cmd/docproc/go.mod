@@ -3,10 +3,10 @@ module github.com/standards-lab/docproc/cmd/docproc
 go 1.27.4
 
 require (
-	github.com/standards-lab/docproc v0.13.0
-	github.com/standards-lab/go-cli-sdk v0.4.0
+	github.com/standards-lab/docproc v0.14.1
+	github.com/standards-lab/go-cli-sdk v0.5.0
 	github.com/standards-lab/go-core v0.15.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 )
 
-require golang.org/x/text v0.44.0 // indirect
+require golang.org/x/text v0.45.0 // indirect

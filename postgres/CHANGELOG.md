@@ -10,12 +10,31 @@ each system tool under `tools/` keep their own.
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-11
+
+This release requires the docproc base module at v0.14.1, sqlate at v0.9.0, and sqlate's
+PostgreSQL dialect at v0.10.0, whose counted pages break an importer that reads one. Its exported
+API is unchanged.
+
 ### Changed
 
+- **Breaking:** The `sqlate` requirement is v0.9.0, whose counted page joins the page beside a
+  one-row `COUNT(*)` over the filtered rows in place of `COUNT(*) OVER ()`, and reports the total
+  on an empty page. It reserves `sqlate_row` beside `sqlate_total`. sqlate's changelog migrates
+  each change. This module reads no counted page, so it adapts nothing, but an importer shares
+  the version.
+- **Breaking:** The `sqlate/postgres` requirement is v0.10.0, whose counted pages run sqlate
+  v0.9.0's counted statement in place of a window; the dialect's own API is unchanged.
+- The `sqlate/sqlint` tool requirement is v0.5.1, whose findings over the module's statements are
+  unchanged.
+- The module requires the docproc base module at v0.14.1, from v0.11.0, and passes its
+  `dispatchtest.Index` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
+  The office and picture stages' identities carry rsvg-convert's version line from v0.12.0, so the
+  index holds a caller's earlier entries for those stages under the old identities, and a run over
+  it prepares their parts again, and no other stage's. The index itself is unchanged.
 - The module's unit tests and integration suite sit in its `test/` directory as an external test
   package. No exported API changes.
-- The module requires the docproc base module at v0.13.0, from v0.11.0, and passes its
-  `dispatchtest.Index` suite; its [CHANGELOG](../CHANGELOG.md) states the base module's changes.
+- The index's migrations and statements are unchanged.
 
 ## [v0.1.9] - 2026-11-28
 
@@ -180,7 +199,8 @@ tier runs on; and pgx v5.13.0, whose `database/sql` driver the host's pool must 
   skipped. The host drives it from a sweeper; the age has no default. A non-positive age and a
   budget below 1 are refused, matching `dispatch.ErrRequest`, and a nil `db` panics.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.9...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/postgres/v0.2.0...HEAD
+[v0.2.0]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.9...postgres/v0.2.0
 [v0.1.9]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.8...postgres/v0.1.9
 [v0.1.8]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.7...postgres/v0.1.8
 [v0.1.7]: https://github.com/standards-lab/docproc/compare/postgres/v0.1.6...postgres/v0.1.7
