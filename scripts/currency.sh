@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # currency reports, or upgrades, docproc's root pins: each Go module's direct requirements, tool
-# modules, and go directive, the root mise tools, the workflows' action pins, the compose image
-# pins, and the image pins in the Go source, tag and digest; then each tool's own, through its
-# currency or upgrade task. A pin the root HOLDS list names is reported as held and never moved.
+# modules, go directive, and toolchain line (always trailing: its latest is none), the root mise
+# tools, the workflows' action pins, the compose image pins, and the image pins in the Go source,
+# tag and digest; then each tool's own, through its currency or upgrade task. A pin the root HOLDS
+# list names, its name matched literally, is reported as held and never moved; a held toolchain
+# line is `toolchain <pin>: <reason>`.
 # report exits 1 when it reports any pin that isn't held.
 # Run it through `mise run currency` or `mise run upgrade`.
 #
@@ -21,7 +23,7 @@ action=$1
 holds=${HOLDS:-}
 
 held() {
-	grep -m1 "^$1 $2: " <<<"$holds" | cut -d: -f2- | sed 's/^ //' || true
+	grep -m1 -E "^$(escape_regex "$1 $2: ")" <<<"$holds" | cut -d: -f2- | sed 's/^ //' || true
 }
 
 go() {
@@ -61,6 +63,14 @@ trailing_go_directive() {
 	minor=$(go mod edit -json | jq -r .Go | cut -d. -f1,2) || return
 	if [ "$minor" != "$go_minor" ]; then
 		echo "go $minor $go_minor"
+	fi
+}
+
+trailing_toolchain() {
+	local toolchain
+	toolchain=$(go mod edit -json | jq -r '.Toolchain // empty') || return
+	if [ -n "$toolchain" ]; then
+		echo "toolchain $toolchain none"
 	fi
 }
 
@@ -164,7 +174,7 @@ trailing() {
 report_go_modules() {
 	local mod scanned name pinned latest
 	for mod in $GO_MODULES; do
-		scanned=$(cd "$mod" && outdated_requirements && outdated_tool_modules && trailing_go_directive) || return
+		scanned=$(cd "$mod" && outdated_requirements && outdated_tool_modules && trailing_go_directive && trailing_toolchain) || return
 		while read -r name pinned latest; do
 			if [ -n "$name" ]; then trailing "$mod/go.mod" "$name" "$pinned" "$latest"; fi
 		done <<<"$scanned"
@@ -224,11 +234,23 @@ upgrade_mise_tools() {
 }
 
 upgrade_go_module() {
-	local scanned name pinned
+	local mod=$1 scanned name pinned
 	local latest=()
+	scanned=$(trailing_toolchain) || return
+	if [ -n "$scanned" ]; then
+		read -r name pinned _ <<<"$scanned"
+		if [ -z "$(held toolchain "$pinned")" ]; then
+			echo "upgrade: $mod/go.mod: toolchain $pinned -> none"
+			go mod edit -toolchain=none
+		fi
+	fi
 	scanned=$(trailing_go_directive) || return
-	if [ -n "$scanned" ] && [ -z "$(held go "$(cut -d' ' -f2 <<<"$scanned")")" ]; then
-		go mod edit -go="$go_minor" -toolchain=none
+	if [ -n "$scanned" ]; then
+		read -r name pinned _ <<<"$scanned"
+		if [ -z "$(held go "$pinned")" ]; then
+			echo "upgrade: $mod/go.mod: go $pinned -> $go_minor"
+			go mod edit -go="$go_minor"
+		fi
 	fi
 	scanned=$(outdated_requirements && outdated_tool_modules) || return
 	while read -r name pinned _; do
@@ -246,7 +268,7 @@ upgrade_go_modules() {
 		echo "upgrade: $mod"
 		(
 			cd "$mod"
-			upgrade_go_module
+			upgrade_go_module "$mod"
 		)
 	done
 }

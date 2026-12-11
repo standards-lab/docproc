@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.0
         with:
           install_args: actionlint shellcheck github:standards-lab/claude-plugins
 
@@ -115,7 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.0
         with:
           install_args: go golangci-lint
 
@@ -152,7 +152,7 @@ jobs:
         if: hashFiles(format('tools/{0}/*.slnx', matrix.tool)) != ''
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.0
         with:
           working_directory: tools/${{ matrix.tool }}
 
@@ -195,7 +195,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.0
         with:
           install_args: go
 
@@ -224,7 +224,7 @@ jobs:
       - name: Install the NativeAOT prerequisites
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.0
         with:
           working_directory: tools/ooxml
 

@@ -50,8 +50,8 @@ python3 -I encrypt.py "$PWD/../ooxml/tables.libreoffice.docx" "$PWD/generated/en
 
 {
 	echo "image: $image"
-	echo "soffice: $(soffice_image --version 2>/dev/null | grep -m1 '^LibreOffice ')"
-	echo "host soffice, encrypted.odt: $(soffice --version 2>/dev/null | grep -m1 '^LibreOffice ')"
+	echo "soffice: $(grep -m1 '^LibreOffice ' <<<"$(soffice_image --version 2>/dev/null)")"
+	echo "host soffice, encrypted.odt: $(grep -m1 '^LibreOffice ' <<<"$(soffice --version 2>/dev/null)")"
 	echo
 	(cd generated && sha256sum -- *.od? *.ot?)
 } >generated/MANIFEST

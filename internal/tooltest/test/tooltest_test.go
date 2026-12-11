@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"hash/crc32"
 	"os"
@@ -91,6 +92,26 @@ func TestRunsConcurrent(t *testing.T) {
 	slices.Sort(got)
 	if want := []string{"0", "1", "2", "3", "4", "5", "6", "7"}; !slices.Equal(got, want) {
 		t.Errorf("logged %q, want %q", got, want)
+	}
+}
+
+func TestStandinCoverage(t *testing.T) {
+	t.Parallel()
+	link := tooltest.Link(t, t.TempDir(), "echo", echoSettings{Prefix: "covered"})
+	var stdout, stderr bytes.Buffer
+	cmd := exec.Command(link)
+	cmd.Env = []string{}
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil || stdout.String() != "covered\n" || stderr.Len() != 0 {
+		t.Fatalf("stdout %q, stderr %q, %v", stdout.String(), stderr.String(), err)
+	}
+	f := flag.Lookup("test.gocoverdir")
+	if f == nil || f.Value.String() == "" || testing.Coverage() == 0 {
+		return
+	}
+	counters, err := filepath.Glob(filepath.Join(f.Value.String(), fmt.Sprintf("covcounters.*.%d.*", cmd.Process.Pid)))
+	if err != nil || len(counters) == 0 {
+		t.Errorf("no counters of the stand-in's in %s: %v", f.Value.String(), err)
 	}
 }
 

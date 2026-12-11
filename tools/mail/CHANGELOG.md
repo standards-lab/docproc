@@ -9,6 +9,8 @@ output contract: a change to them is a change here. This changelog covers docpro
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-12-11
+
 ### Changed
 
 - The crate graph takes htmd 0.7.0 in place of 0.6.1. Its new converter options are opt-in, and the
@@ -21,6 +23,14 @@ output contract: a change to them is a change here. This changelog covers docpro
   unchanged.
 - The crate graph locks pin-project-lite 0.2.19, a patch release, in place of 0.2.18. The output is
   unchanged.
+- The crate graph and the envelope crate's lock take serde 1.0.230 and serde_json 1.0.157 in place
+  of the yanked serde 1.0.229 and serde_json 1.0.154, which RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+  and RUSTSEC-2026-0659 affect. The output is unchanged.
+- The crate graph takes cfb 0.17.0 in place of 0.16.0, and locks mail-parser 1.0.4, a patch
+  release, in place of 1.0.3. The output is unchanged.
+- The crate graph locks block-buffer 0.12.2, cpufeatures 0.3.2, hybrid-array 0.4.16, memchr 2.8.4,
+  and siphasher 1.0.5, patch releases, in place of 0.12.1, 0.3.1, 0.4.15, 2.8.3, and 1.0.4. The
+  output is unchanged.
 
 ## [v0.2.0] - 2026-11-25
 
@@ -248,7 +258,8 @@ the spike.
   finding (spike-ai-pipeline-mail v0.3.1, `docs/findings/mail-cli.md`).
 - Linux alone, x64 and arm64.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/tools/mail/v0.2.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/tools/mail/v0.2.1...HEAD
+[v0.2.1]: https://github.com/standards-lab/docproc/compare/tools/mail/v0.2.0...tools/mail/v0.2.1
 [v0.2.0]: https://github.com/standards-lab/docproc/compare/tools/mail/v0.1.4...tools/mail/v0.2.0
 [v0.1.4]: https://github.com/standards-lab/docproc/compare/tools/mail/v0.1.3...tools/mail/v0.1.4
 [v0.1.3]: https://github.com/standards-lab/docproc/compare/tools/mail/v0.1.2...tools/mail/v0.1.3

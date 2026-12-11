@@ -156,9 +156,9 @@ docproc's own `mise run check` runs this tool's check. The reasoning behind its 
 - `publish`: builds the release binary for this machine into `.state/publish/`;
   `tools/pack.sh ooxml <version>` runs it and packs the archive, refusing a binary whose
   `--version` isn't `<version>` or that requires a glibc above the floor.
-- `currency`: reports NuGet packages, the fixture generator's Python packages, and mise tools
-  behind their latest, and NuGet packages with a known vulnerability. It reads the network, so
-  CI never runs it.
+- `currency`: reports NuGet packages, the fixture generator's Python packages, and the mise tools
+  this tool's own mise files pin behind their latest, and NuGet packages with a known
+  vulnerability. It reads the network, so CI never runs it.
 - `upgrade`: bumps what `currency` reports as behind to its latest: the mise tools in
   [`mise.toml`](mise.toml), the direct NuGet packages, their lock files rewritten and restored
   in locked mode, and the fixture generator's pinned packages and its lock. A vulnerable

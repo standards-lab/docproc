@@ -44,7 +44,9 @@ task runs in the tool's directory. This page holds the reasoning behind the tool
   prints exactly the version the csproj records, which pack.sh compares with the tag's.
 - **Currency.** NuGet's audit runs in currency, never in a build, so a newly published advisory is
   reported without failing the check. A currency run after `upgrade` reports none of the pins it
-  moved but a vulnerable transitive package, which only a newer direct one can move.
+  moved but a vulnerable transitive package, which only a newer direct one can move. Of the mise
+  tools, currency reports only those pinned in a file under the tool's directory, by each tool's
+  source path: mise reads the root's config too, whose pins the root's currency reports.
 - **Upgrade.** It moves the mise tools pinned in the tool's mise.toml alone: mise reads the root's
   config too, whose pins the root's upgrade owns. Each is written to the tool's file at its latest.
   The packages are then upgraded in a new mise process, with the tools just pinned: a new SDK

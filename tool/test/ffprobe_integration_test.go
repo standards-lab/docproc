@@ -21,8 +21,8 @@ import (
 	"github.com/standards-lab/docproc/tool"
 )
 
-const ffmpegImage = "linuxserver/ffmpeg:9.0.2-cli-ls91@sha256:" +
-	"6570e68912d840b3923fc9e9e396af4b88199a19dad44b53ff117d80a90babf5"
+const ffmpegImage = "linuxserver/ffmpeg:9.0.2-cli-ls92@sha256:" +
+	"e8310ad08911ce7adada3a4d84f25050ded91fbe28beb58a6dff4338d824f809"
 
 func ffprobeSpec() tool.Spec {
 	return tool.Spec{
