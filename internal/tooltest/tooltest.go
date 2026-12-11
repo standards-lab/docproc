@@ -3,6 +3,7 @@ package tooltest
 import (
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io/fs"
 	"os"
@@ -27,6 +28,7 @@ const Memory = 8 << 30
 const (
 	settingsSuffix = ".tooltest"
 	logSuffix      = ".runs"
+	coverSuffix    = ".gocoverdir"
 )
 
 // Program is what a stand-in does as one program: it acts on the run's arguments as the program
@@ -71,14 +73,23 @@ type Logged struct {
 // atexit_sleep_ms at 0, so it doesn't sleep a second as it exits, whatever environment the runner
 // gave it; its program then sees that environment as given, GORACE restored. A link whose program
 // isn't among programs, or whose settings or log can't be read or written, exits 2 with the
-// reason on stderr.
+// reason on stderr. Under coverage, as `go test -cover` gives a test binary its coverage
+// directory as a flag, not in the environment, a stand-in sets GOCOVERDIR to the directory its
+// link recorded before it exits, so its coverage joins the test's and it writes no warning on
+// stderr.
 func Main(m *testing.M, programs map[string]Program) {
 	if link, ok := standinLink(); ok {
+		code := 2
 		if err := raceExec(); err != nil {
 			fmt.Fprintln(os.Stderr, "tooltest:", err)
-			os.Exit(2)
+		} else {
+			code = standin(link, programs)
 		}
-		os.Exit(standin(link, programs))
+		if err := coverDir(link); err != nil {
+			fmt.Fprintln(os.Stderr, "tooltest:", err)
+			code = 2
+		}
+		os.Exit(code)
 	}
 	time.Local = Zone
 	os.Exit(m.Run())
@@ -126,6 +137,17 @@ func standin(link string, programs map[string]Program) int {
 	return program(r)
 }
 
+func coverDir(link string) error {
+	dir, err := os.ReadFile(link + coverSuffix)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return os.Setenv("GOCOVERDIR", string(dir))
+}
+
 func logRun(link string, run Logged) error {
 	line, err := json.Marshal(run)
 	if err != nil {
@@ -146,7 +168,8 @@ func logRun(link string, run Logged) error {
 // link names, and returns the link's absolute path. A Tool built over that path, through the exec
 // runner, runs the stand-in as name, which Main runs as the package's program of that name. A
 // nil settings writes JSON null. dir is the caller's, typically t.TempDir(), and should hold
-// nothing else of the test's named like name.
+// nothing else of the test's named like name. Under coverage, it records the test binary's
+// coverage directory beside the link too, for the stand-in to write its coverage there.
 func Link(t testing.TB, dir, name string, settings any) string {
 	t.Helper()
 	exe, err := os.Executable()
@@ -159,6 +182,15 @@ func Link(t testing.TB, dir, name string, settings any) string {
 	}
 	if err := os.Symlink(exe, link); err != nil {
 		t.Fatal(err)
+	}
+	if f := flag.Lookup("test.gocoverdir"); f != nil && f.Value.String() != "" {
+		cover, err := filepath.Abs(f.Value.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(link+coverSuffix, []byte(cover), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	Set(t, link, settings)
 	return link
