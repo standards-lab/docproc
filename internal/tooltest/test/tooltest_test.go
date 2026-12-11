@@ -106,7 +106,7 @@ func TestStandinCoverage(t *testing.T) {
 		t.Fatalf("stdout %q, stderr %q, %v", stdout.String(), stderr.String(), err)
 	}
 	f := flag.Lookup("test.gocoverdir")
-	if f == nil || f.Value.String() == "" {
+	if f == nil || f.Value.String() == "" || testing.Coverage() == 0 {
 		return
 	}
 	counters, err := filepath.Glob(filepath.Join(f.Value.String(), fmt.Sprintf("covcounters.*.%d.*", cmd.Process.Pid)))

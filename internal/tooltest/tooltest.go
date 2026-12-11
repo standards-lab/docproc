@@ -9,7 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/coverage"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -76,7 +78,9 @@ type Logged struct {
 // reason on stderr. Under coverage, as `go test -cover` gives a test binary its coverage
 // directory as a flag, not in the environment, a stand-in sets GOCOVERDIR to the directory its
 // link recorded before it exits, so its coverage joins the test's and it writes no warning on
-// stderr.
+// stderr. In a test binary `go test -cover` built with no package instrumented, as it builds a
+// package of tests alone, a stand-in exits without the runtime's coverage hooks, which would only
+// write on stderr that the program wasn't built with -cover.
 func Main(m *testing.M, programs map[string]Program) {
 	if link, ok := standinLink(); ok {
 		code := 2
@@ -85,11 +89,7 @@ func Main(m *testing.M, programs map[string]Program) {
 		} else {
 			code = standin(link, programs)
 		}
-		if err := coverDir(link); err != nil {
-			fmt.Fprintln(os.Stderr, "tooltest:", err)
-			code = 2
-		}
-		os.Exit(code)
+		exit(link, code)
 	}
 	time.Local = Zone
 	os.Exit(m.Run())
@@ -135,6 +135,22 @@ func standin(link string, programs map[string]Program) int {
 		return 2
 	}
 	return program(r)
+}
+
+func exit(link string, code int) {
+	if testing.CoverMode() != "" && !instrumented() {
+		syscall.Exit(code)
+	}
+	if err := coverDir(link); err != nil {
+		fmt.Fprintln(os.Stderr, "tooltest:", err)
+		code = 2
+	}
+	os.Exit(code)
+}
+
+func instrumented() bool {
+	err := coverage.ClearCounters()
+	return err == nil || !strings.Contains(err.Error(), "not built with -cover")
 }
 
 func coverDir(link string) error {

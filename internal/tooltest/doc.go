@@ -11,9 +11,9 @@
 // stand-ins act as: in a process started through a link, Main logs the run, then runs the program
 // the link's settings name and exits with its code, its coverage, under `go test -cover`, written
 // to the test binary's coverage directory, which Link records beside the link, and nothing of it
-// to stderr; in the test binary itself, it sets a zone that isn't UTC, so a time a package returns
-// or writes in the local zone fails its test, and runs the tests. Every package's TestMain calls
-// Main, with no programs when it runs no tool.
+// to stderr, even in a binary with no package instrumented; in the test binary itself, it sets a
+// zone that isn't UTC, so a time a package returns or writes in the local zone fails its test, and
+// runs the tests. Every package's TestMain calls Main, with no programs when it runs no tool.
 //
 // The tools' goldens and the envelope's shared cases are read in place under tools/, never copied.
 // tools/ holds a go.mod of its own, which keeps it out of the base module's zip, so a test run
