@@ -32,9 +32,9 @@ tool under `tools/` pins its own. Tasks run from the repository root, `mise run 
 - `build`: builds cmd/docproc into the git-ignored `bin/`. `fmt` formats the Go source, and `tidy`
   tidies every Go module.
 - `currency` and `upgrade`: report, then bump, every root pin behind its latest: the root mise pins,
-  each Go module's go directive, direct requirements, and tool modules, the workflows' action pins,
-  the compose image pins, and the image pins in the Go source, then each tool's. A pin the root
-  `HOLDS` list names is held.
+  each Go module's go directive, toolchain line, direct requirements, and tool modules, the
+  workflows' action pins, the compose image pins, and the image pins in the Go source, then each
+  tool's. A pin the root `HOLDS` list names is held.
 
 A Go module's release is a `vX.Y.Z` tag (`<module>/vX.Y.Z` for a nested module), a tool's
 `tools/<format>/vX.Y.Z`; the release workflow publishes each from its own changelog. The
@@ -86,8 +86,9 @@ Its environment:
   docproc-ooxml (.NET), and docproc-mail and docproc-onenote (Rust).
 - `HOLDS`: the root's held pins, which currency reports as held and upgrade never moves: one line
   each, `<item> <pin>: <reason>`, the item named as currency names it (a Go module by its path, the
-  go directive as `go`, a mise tool by its name, an action by its owner/repo, an image by its
-  image). A tool's own holds are in its mise.toml.
+  go directive as `go`, the toolchain line as `toolchain`, a mise tool by its name, an action by
+  its owner/repo, an image by its image). Currency matches the item and pin literally, not as a
+  regular expression. A tool's own holds are in its mise.toml.
 - `DOCPROC_DSN`, `DOCPROC_S3_ENDPOINT`, `DOCPROC_S3_ACCESS_KEY`, and `DOCPROC_S3_SECRET_KEY`: the
   live tiers' servers, below.
 
@@ -103,7 +104,9 @@ a person's tasks and its own, and a person, with no profile set, has only theirs
   run them apart, and its lints job the last.
 - The Go step, `scripts/check/go.sh`, builds, tests, and lints each module in `GO_MODULES` under
   the `.golangci.yml` nearest it, outside any go.work, so each resolves its own pins as a consumer
-  does.
+  does. The base module's test gate also runs `internal/tooltest`'s own tests under
+  `go test -cover` twice: once with tooltest instrumented, and once in its test package alone,
+  where no package is. Either run fails when a stand-in writes to stderr.
 - The sqlint step, `scripts/check/sqlint.sh`, runs sqlint over the postgres module's statements
   and migrations. sqlint is the postgres module's tool, and resolves the engine `sqlint.toml`
   names through the module's own requirements, outside any go.work.
@@ -142,12 +145,13 @@ it shows none of them but the held. Run it, review the diff, and run the check.
   reading it, and each capture ends in `|| return`, so a scan command that fails (a go list
   missing a go.sum entry, a registry crane can't reach) fails currency instead of reporting
   nothing: a command substitution runs with `set -e` off.
-- **Go modules.** A module's direct requirements, its tool modules, and its go directive, each
-  read in the module's directory. A tool's module is an indirect requirement, which the direct
-  scan leaves out; one the module also requires directly is reported there, so it is skipped
-  among the tool modules. Only go list's standard output names modules: its standard error
-  carries the warning when no tool directive matches and any download's progress, so it is shown
-  only when go list fails. A go directive trails when its minor trails the current Go minor.
+- **Go modules.** A module's direct requirements, its tool modules, its go directive, and its
+  toolchain line, each read in the module's directory. A tool's module is an indirect
+  requirement, which the direct scan leaves out; one the module also requires directly is
+  reported there, so it is skipped among the tool modules. Only go list's standard output names
+  modules: its standard error carries the warning when no tool directive matches and any
+  download's progress, so it is shown only when go list fails. A go directive trails when its
+  minor trails the current Go minor. A toolchain line always trails: its latest is none.
 - **The root mise tools.** Those the root mise.toml pins; the tools' mise files are their own.
   `--no-global` reads and writes the root mise.toml alone, never the global config, and a held
   tool is excluded from the upgrade by name.
@@ -170,11 +174,11 @@ it shows none of them but the held. Run it, review the diff, and run the check.
   the Go just pinned: a go directive raised to a Go minor the old toolchain predates would
   otherwise send the go command to fetch a toolchain. Its `go` runs the pinned Go in a new mise
   process, so it is the Go just pinned, not the one the task started with. Then each Go module:
-  its go directive, when its minor trails, to the current Go minor with no toolchain line (a
-  directive whose minor is current is left as written, patch and all), then each direct
-  requirement and tool module with a newer version to its latest, then `go mod tidy`. Then the
-  action pins, then the image pins, then each tool's upgrade last, so a tool's pins move after
-  the root's.
+  its toolchain line removed, unless held, then its go directive, when its minor trails, raised to
+  the current Go minor (a directive whose minor is current is left as written, patch and all), then
+  each direct requirement and tool module with a newer version to its latest, then `go mod tidy`.
+  Then the action pins, then the image pins, then each tool's upgrade last, so a tool's pins move
+  after the root's.
 - **Rewriting a pin.** A pin is matched with its regex characters escaped, under a `#` delimiter.
   An action's or a compose image's is matched only up to a space or the line's end, so v1 never
   matches inside v1.2 and 18.7 never inside 18.70, and every use of a trailing action is

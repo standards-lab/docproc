@@ -12,7 +12,9 @@ tool under `tools/` keeps its own.
 ## [v0.14.1] - 2026-12-11
 
 This release moves the module's default images and its one requirement to their latest releases,
-and builds with Go 1.27.5. Its API is unchanged.
+and the repository's Go toolchain pin moves to 1.27.5; the go directive stays 1.27.4. Its API is
+unchanged. Currency now reports and removes a go.mod `toolchain` line, and the unit tier's
+stand-ins run under `go test -cover`.
 
 ### Changed
 
@@ -21,6 +23,12 @@ and builds with Go 1.27.5. Its API is unchanged.
 - `audio.FFmpegImage` is `linuxserver/ffmpeg:9.0.2-cli-ls92`, from 9.0.2-cli-ls91, pinned by its
   multi-arch index digest.
 - The module requires golang.org/x/text v0.45.0, from v0.44.0.
+- Currency reports a go.mod `toolchain` line as trailing, and upgrade removes it unless the root's
+  `HOLDS` holds it as `toolchain <pin>`. A hold's item and pin are matched literally, not as a
+  regular expression.
+- Under `go test -cover`, an `internal/tooltest` stand-in writes its coverage to the test binary's
+  coverage directory and nothing to stderr, so a test that reads a stand-in's stderr or version
+  passes under coverage. The check runs tooltest's own tests under `-cover`.
 
 ## [v0.14.0] - 2026-12-02
 
