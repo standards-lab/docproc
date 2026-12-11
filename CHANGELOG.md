@@ -9,6 +9,19 @@ tool under `tools/` keeps its own.
 
 ## [Unreleased]
 
+## [v0.14.1] - 2026-12-11
+
+This release moves the module's default images and its one requirement to their latest releases,
+and builds with Go 1.27.5. Its API is unchanged.
+
+### Changed
+
+- `picture.LibreOfficeImage` is `gotenberg/gotenberg:9.13.0-libreoffice`, from 9.11.1-libreoffice,
+  pinned by its multi-arch index digest.
+- `audio.FFmpegImage` is `linuxserver/ffmpeg:9.0.2-cli-ls92`, from 9.0.2-cli-ls91, pinned by its
+  multi-arch index digest.
+- The module requires golang.org/x/text v0.45.0, from v0.44.0.
+
 ## [v0.14.0] - 2026-12-02
 
 This release narrows what `route.At` reads as text: a head that holds a control byte, or whose
@@ -774,7 +787,8 @@ fixtures scripts stay in the spike.
 The [limits page](docs/limits.md) states them: each stage's tool's limits, docproc-ooxml's
 behavior under a memory bound, the Threader's memory, and the formats no stage reads.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/v0.14.1...HEAD
+[v0.14.1]: https://github.com/standards-lab/docproc/compare/v0.14.0...v0.14.1
 [v0.14.0]: https://github.com/standards-lab/docproc/compare/v0.13.0...v0.14.0
 [v0.13.0]: https://github.com/standards-lab/docproc/compare/v0.12.0...v0.13.0
 [v0.12.0]: https://github.com/standards-lab/docproc/compare/v0.11.0...v0.12.0

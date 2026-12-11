@@ -3,7 +3,7 @@
 docproc's system tool for OneNote: a command-line utility that reads one OneNote `.one` section,
 from desktop OneNote 2016 and later or downloaded from OneDrive, one `.onepkg` package, or, for
 an operator, a `.onetoc2` notebook or a notebook directory, through
-[onenote_parser](https://crates.io/crates/onenote_parser) 2.1.0, used unmodified, and writes it
+[onenote_parser](https://crates.io/crates/onenote_parser) 2.1.1, used unmodified, and writes it
 to stdout as JSON Lines, schema `"2"`, with each page's Markdown rendering inside its line as the
 text layer. A notebook's section groups and sections are read in its table of contents' order,
 and each page at its latest revision, with its rich text, lists, tables, math, note tags, and
@@ -307,7 +307,7 @@ The fixtures are public, each set with its license beside it and listed in its `
 with its source path, pinned commit, license, and SHA-256, which the tests check:
 [Interop-TestSuites](https://github.com/OfficeDev/Interop-TestSuites)' MS-ONESTORE files at
 `fe87ed32`, under the MIT License, `tests/fixtures/interop/`, among them the password-protected
-`Encryption.one`; and onenote_parser's own samples at `v2.1.0` (`727389a`), under the MPL-2.0,
+`Encryption.one`; and onenote_parser's own samples at `v2.1.1` (`10dc164`), under the MPL-2.0,
 `tests/fixtures/onenote-rs/`, among them a section group, a notebook with a recycle bin,
 OneDrive-format sections, and `handwriting_recognition.one`. The hand truth, written apart from
 the tool's output, is `tests/fixtures/sections.json`, `notebooks.json`, and `content.json`, the
@@ -318,6 +318,6 @@ directory's golden in every line but the first.
 The version Cargo.toml records must be the release tag's and that of
 [`CHANGELOG.md`](CHANGELOG.md)'s newest release section.
 
-Apache-2.0. The release binary also holds onenote_parser 2.1.0, under the MPL-2.0, its source at
-<https://github.com/msiemens/onenote.rs> (tag `v2.1.0`), and code ported from one2html 2.0.1,
+Apache-2.0. The release binary also holds onenote_parser 2.1.1, under the MPL-2.0, its source at
+<https://github.com/msiemens/onenote.rs> (tag `v2.1.1`), and code ported from one2html 2.0.1,
 under the MIT License; `THIRD-PARTY-NOTICES.txt` gives each one's notice.

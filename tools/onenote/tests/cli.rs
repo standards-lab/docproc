@@ -346,14 +346,14 @@ fn the_read_stack_fits_the_address_space_limit_or_is_exit_4() {
 }
 
 #[test]
-fn a_parser_panic_is_refused_with_exit_3() {
-    let input = patched(DESKTOP, 9348, 0xFF, "panic.one");
+fn an_overflowing_file_chunk_reference_is_refused_with_exit_3() {
+    let input = patched(DESKTOP, 9348, 0xFF, "chunk-overflow.one");
     let out = run(&[&input]);
     assert_eq!(out.code, Some(3));
     assert_eq!(out.stdout, "");
     assert_eq!(
         out.stderr,
-        error("the reader panicked: attempt to add with overflow")
+        error("Malformed OneStore data: file chunk reference end overflows")
     );
 }
 

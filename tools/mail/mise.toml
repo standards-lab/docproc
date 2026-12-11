@@ -1,11 +1,11 @@
 # docproc-mail's toolchain and its one-line tasks; mise-tasks/ holds the others.
 # See docs/tool-builds.md
 [tools]
-cargo-deny = "0.22.2"
+cargo-deny = "0.22.3"
 "github:EmbarkStudios/cargo-about" = "0.9.3"
 jq = "1.8.2"
 rust = { version = "1.100.1", profile = "minimal", components = "clippy,rustfmt", targets = "x86_64-unknown-linux-musl,aarch64-unknown-linux-musl" }
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 
 [env]
 HOLDS = '''

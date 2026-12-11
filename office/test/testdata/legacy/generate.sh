@@ -50,7 +50,7 @@ write_manifest() {
 	} >generated/MANIFEST
 }
 
-version=$(soffice --version 2>/dev/null | grep -m1 '^LibreOffice ')
+version=$(grep -m1 '^LibreOffice ' <<<"$(soffice --version 2>/dev/null)")
 save_each_as_legacy
 write_manifest
 cat generated/MANIFEST

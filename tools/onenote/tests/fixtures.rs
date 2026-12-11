@@ -17,7 +17,7 @@ const SETS: [(&str, &str, &str, &str); 2] = [
     (
         "onenote-rs",
         "https://github.com/msiemens/onenote.rs",
-        "727389a674665dc07e0c31818cd4b54b64b9c684",
+        "10dc1644ebfb12d057bbe8a47513e0757cf05e8b",
         "MPL-2.0; LICENSE",
     ),
 ];

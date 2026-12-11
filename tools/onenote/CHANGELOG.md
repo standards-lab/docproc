@@ -10,8 +10,14 @@ covers docproc-onenote only.
 
 ## [Unreleased]
 
+## [v0.1.3] - 2026-12-11
+
 ### Changed
 
+- onenote_parser is pinned exactly at 2.1.1, a patch release fixing GHSA-m4pm-6wqh-gmjr, in place of
+  2.1.0. A file whose file chunk reference's end overflows is refused, exit 3, with `Malformed
+  OneStore data: file chunk reference end overflows`, where the parser's panic was refused as `the
+  reader panicked: attempt to add with overflow`.
 - The crate graph locks crc32fast 1.5.6, a patch release, in place of 1.5.5. The output is
   unchanged.
 - The crate graph locks byteorder 1.5.1 and sha2 0.11.3, patch releases, in place of 1.5.0 and
@@ -19,6 +25,11 @@ covers docproc-onenote only.
   unchanged.
 - The crate graph locks pin-project-lite 0.2.19, a patch release, in place of 0.2.18. The output is
   unchanged.
+- The crate graph locks serde 1.0.230 and serde_json 1.0.157 in place of serde 1.0.229, yanked, and
+  serde_json 1.0.154, clearing RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659; the
+  envelope crate's lock takes them too. The output is unchanged.
+- The crate graph locks block-buffer 0.12.2, cpufeatures 0.3.2, hybrid-array 0.4.16, and memchr
+  2.8.4, patch releases, in place of 0.12.1, 0.3.1, 0.4.15, and 2.8.3. The output is unchanged.
 
 ## [v0.1.2] - 2026-11-23
 
@@ -149,7 +160,8 @@ in the spike.
 - Page history and merged table cells are not read.
 - Linux alone, x64 and arm64.
 
-[Unreleased]: https://github.com/standards-lab/docproc/compare/tools/onenote/v0.1.2...HEAD
+[Unreleased]: https://github.com/standards-lab/docproc/compare/tools/onenote/v0.1.3...HEAD
+[v0.1.3]: https://github.com/standards-lab/docproc/compare/tools/onenote/v0.1.2...tools/onenote/v0.1.3
 [v0.1.2]: https://github.com/standards-lab/docproc/compare/tools/onenote/v0.1.1...tools/onenote/v0.1.2
 [v0.1.1]: https://github.com/standards-lab/docproc/compare/tools/onenote/v0.1.0...tools/onenote/v0.1.1
 [v0.1.0]: https://github.com/standards-lab/docproc/releases/tag/tools/onenote/v0.1.0
